@@ -84,3 +84,20 @@ CREATE TABLE tenant_invites (
 -- Letters
 -- ---------------------------------------------------------------------------
 
+CREATE TABLE letters (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    status      text NOT NULL CHECK (status IN ('received', 'processing', 'ready', 'failed')),
+    letter_type text,
+    language    text NOT NULL,
+    state       bytea NOT NULL,            -- encrypted PipelineState
+    image_keys  text[] NOT NULL DEFAULT '{}',
+    degraded    boolean NOT NULL DEFAULT false,
+    error       text,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    expires_at  timestamptz NOT NULL
+);
+CREATE INDEX letters_owner_created ON letters (owner_id, created_at DESC);
+CREATE INDEX letters_expires ON letters (expires_at);
+
