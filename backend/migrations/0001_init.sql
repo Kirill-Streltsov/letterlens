@@ -101,3 +101,16 @@ CREATE TABLE letters (
 CREATE INDEX letters_owner_created ON letters (owner_id, created_at DESC);
 CREATE INDEX letters_expires ON letters (expires_at);
 
+-- ---------------------------------------------------------------------------
+-- Operations: cost ledger, quotas, rate limits, idempotency, audit, billing
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE llm_calls (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    task           text NOT NULL,
+    provider       text NOT NULL,
+    model          text NOT NULL,
+    prompt_version text NOT NULL,
+    input_tokens   int NOT NULL,
+    output_tokens  int NOT NULL,
