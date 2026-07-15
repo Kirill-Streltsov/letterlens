@@ -185,3 +185,20 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO letterlens_app;
 -- Row-level security
 -- ---------------------------------------------------------------------------
 
+ALTER TABLE users            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_keys        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenants          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE memberships      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_invites   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE letters          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE llm_calls        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usage_counters   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rate_limits      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE idempotency_keys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_log        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing_events   ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY users_self ON users
+    USING (id = app_user_id() OR app_is_system())
+    WITH CHECK (id = app_user_id() OR app_is_system());
+
