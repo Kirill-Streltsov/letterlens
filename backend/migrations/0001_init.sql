@@ -202,3 +202,23 @@ CREATE POLICY users_self ON users
     USING (id = app_user_id() OR app_is_system())
     WITH CHECK (id = app_user_id() OR app_is_system());
 
+CREATE POLICY user_keys_owner ON user_keys
+    USING (user_id = app_user_id() OR app_is_system())
+    WITH CHECK (user_id = app_user_id() OR app_is_system());
+
+CREATE POLICY tenants_read ON tenants FOR SELECT
+    USING (app_is_system() OR EXISTS (
+        SELECT 1 FROM memberships m WHERE m.tenant_id = tenants.id AND m.user_id = app_user_id()));
+CREATE POLICY tenants_admin_write ON tenants FOR UPDATE
+    USING (app_is_system() OR EXISTS (
+        SELECT 1 FROM memberships m
+        WHERE m.tenant_id = tenants.id AND m.user_id = app_user_id() AND m.role = 'admin'))
+    WITH CHECK (true);
+CREATE POLICY tenants_system_insert ON tenants FOR INSERT WITH CHECK (app_is_system());
+CREATE POLICY tenants_system_delete ON tenants FOR DELETE USING (app_is_system());
+
+CREATE POLICY memberships_read ON memberships FOR SELECT
+    USING (user_id = app_user_id() OR app_is_system());
+CREATE POLICY memberships_system_write ON memberships FOR ALL
+    USING (app_is_system()) WITH CHECK (app_is_system());
+
