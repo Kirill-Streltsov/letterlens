@@ -222,3 +222,10 @@ CREATE POLICY memberships_read ON memberships FOR SELECT
 CREATE POLICY memberships_system_write ON memberships FOR ALL
     USING (app_is_system()) WITH CHECK (app_is_system());
 
+CREATE POLICY invites_system ON tenant_invites
+    USING (app_is_system()) WITH CHECK (app_is_system());
+
+CREATE POLICY letters_owner ON letters
+    USING (owner_id = app_user_id() OR app_is_system())
+    WITH CHECK (owner_id = app_user_id() OR app_is_system());
+
