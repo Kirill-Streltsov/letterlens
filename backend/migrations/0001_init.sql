@@ -229,3 +229,16 @@ CREATE POLICY letters_owner ON letters
     USING (owner_id = app_user_id() OR app_is_system())
     WITH CHECK (owner_id = app_user_id() OR app_is_system());
 
+CREATE POLICY llm_calls_insert ON llm_calls FOR INSERT WITH CHECK (true);
+CREATE POLICY llm_calls_read ON llm_calls FOR SELECT
+    USING (app_is_system() OR user_id = app_user_id());
+
+CREATE POLICY usage_owner ON usage_counters
+    USING (user_id = app_user_id() OR app_is_system())
+    WITH CHECK (user_id = app_user_id() OR app_is_system());
+
+-- Rate-limit keys start with the user id; anonymous keys need the system context.
+CREATE POLICY rate_limits_owner ON rate_limits
+    USING (app_is_system() OR key LIKE app_user_id()::text || ':%')
+    WITH CHECK (app_is_system() OR key LIKE app_user_id()::text || ':%');
+
