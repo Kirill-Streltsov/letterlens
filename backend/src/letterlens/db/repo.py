@@ -221,3 +221,4 @@ def purge_expired(conn: Conn, limit: int = 500) -> tuple[int, list[str]]:
     return len(rows), [k for r in rows for k in r["image_keys"]]
 
 
+# ---------------------------------------------------------------------------
