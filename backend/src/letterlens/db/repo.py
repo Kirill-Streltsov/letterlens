@@ -222,3 +222,19 @@ def purge_expired(conn: Conn, limit: int = 500) -> tuple[int, list[str]]:
 
 
 # ---------------------------------------------------------------------------
+# Tenants and invites
+# ---------------------------------------------------------------------------
+
+
+def hash_code(code: str) -> str:
+    return hashlib.sha256(code.strip().upper().encode()).hexdigest()
+
+
+def create_invite(conn: Conn, tenant_id: str, role: str, created_by: str, code: str) -> None:
+    conn.execute(
+        "INSERT INTO tenant_invites (code_hash, tenant_id, role, created_by, expires_at)"
+        " VALUES (%s, %s, %s, %s, now() + interval '14 days')",
+        (hash_code(code), tenant_id, role, created_by),
+    )
+
+
