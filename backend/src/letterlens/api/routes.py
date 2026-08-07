@@ -190,3 +190,20 @@ def redeem_invite(body: RedeemRequest, principal: PrincipalDep, services: Servic
     return Response(status_code=204)
 
 
+# --- billing ---------------------------------------------------------------------------------
+
+
+@router.post("/billing/checkout", response_model=CheckoutResponse, tags=["billing"])
+def checkout(body: CheckoutRequest, principal: PrincipalDep, services: ServicesDep) -> CheckoutResponse:
+    return CheckoutResponse(
+        url=services.billing.checkout(principal, body.product, body.tenant_id, body.quantity)
+    )
+
+
+@router.post("/billing/stripe/webhook", status_code=204, tags=["billing"])
+async def stripe_webhook(request: Request, services: ServicesDep) -> Response:
+    payload = await request.body()
+    services.billing.stripe_webhook(payload, request.headers.get("stripe-signature"))
+    return Response(status_code=204)
+
+
