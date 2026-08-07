@@ -184,3 +184,9 @@ def ask_question(letter_id: str, body: QuestionRequest, principal: PrincipalDep,
 # --- tenants ------------------------------------------------------------------------------
 
 
+def redeem_invite(body: RedeemRequest, principal: PrincipalDep, services: ServicesDep) -> Response:
+    services.tenants.redeem(principal, body.code)
+    services.principals.invalidate(principal.identity.sub)
+    return Response(status_code=204)
+
+
