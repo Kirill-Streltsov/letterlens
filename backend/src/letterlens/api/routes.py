@@ -181,3 +181,6 @@ def ask_question(letter_id: str, body: QuestionRequest, principal: PrincipalDep,
     return services.letters.ask(principal, _uuid(letter_id), body.question, body.language)
 
 
+# --- tenants ------------------------------------------------------------------------------
+
+
