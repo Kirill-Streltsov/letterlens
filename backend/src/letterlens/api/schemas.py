@@ -154,3 +154,10 @@ class QuestionResponse(ApiModel):
     citations: list[CitationOut]
 
 
+# --- Tenants ---------------------------------------------------------------------------
+
+
+class RedeemRequest(ApiModel):
+    code: str = Field(min_length=6, max_length=40)
+
+
