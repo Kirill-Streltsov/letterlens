@@ -126,3 +126,19 @@ def test_question_guardrail(client: TestClient) -> None:
     assert not info["refused"] and info["citations"]
 
 
+def test_second_language(client: TestClient) -> None:
+    h = user()
+    lid = create(client, h)
+    r = client.post(f"/v1/letters/{lid}/explanations", json={"language": "de"}, headers=h)
+    assert r.status_code == 202 and r.json() == {"started": True}
+    view = client.get(f"/v1/letters/{lid}?lang=de", headers=h).json()
+    assert view["explanation"]["language"] == "de"
+    assert set(view["explanation_languages"]) == {"en", "de"}
+
+
+def test_employer_invite_grants_plus(client: TestClient) -> None:
+    services = client.app.state.services  # type: ignore[attr-defined]
+    with services.container.db.session(DbContext.as_system()) as conn:
+        tenant = R.create_tenant(conn, f"Employer {uuid.uuid4().hex[:4]}", seats=5)
+        code = "ABCD-EFGH-" + uuid.uuid4().hex[:4].upper()
+        R.create_invite(conn, tenant, "employee", None, code)
