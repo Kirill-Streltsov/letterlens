@@ -142,3 +142,4 @@ def test_employer_invite_grants_plus(client: TestClient) -> None:
         tenant = R.create_tenant(conn, f"Employer {uuid.uuid4().hex[:4]}", seats=5)
         code = "ABCD-EFGH-" + uuid.uuid4().hex[:4].upper()
         R.create_invite(conn, tenant, "employee", None, code)
+    h = user()
