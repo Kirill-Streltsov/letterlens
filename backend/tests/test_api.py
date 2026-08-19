@@ -143,3 +143,20 @@ def test_employer_invite_grants_plus(client: TestClient) -> None:
         code = "ABCD-EFGH-" + uuid.uuid4().hex[:4].upper()
         R.create_invite(conn, tenant, "employee", None, code)
     h = user()
+    assert client.get("/v1/me", headers=h).json()["plan"] == "free"
+    assert client.post("/v1/invites/redeem", json={"code": code}, headers=h).status_code == 204
+    me = client.get("/v1/me", headers=h).json()
+    assert me["plan"] == "plus" and me["memberships"][0]["tenant_id"] == tenant
+    assert client.post("/v1/invites/redeem", json={"code": code}, headers=user()).status_code == 404
+
+
+def test_account_deletion_crypto_shreds(client: TestClient) -> None:
+    h = user()
+    lid = create(client, h)
+    assert client.get("/v1/me/export", headers=h).json()["letters"][0]["id"] == lid
+    assert client.delete("/v1/me", headers=h).status_code == 204
+    services = client.app.state.services  # type: ignore[attr-defined]
+    with services.container.db.session(DbContext.as_system()) as conn:
+        assert R.letter_row(conn, lid) is None
+
+
