@@ -84,3 +84,26 @@ def test_employee_membership_grants_no_letter_access(db: Database, world: dict[s
     assert visible_letters(db, ctx(world, "erin")) == set()
 
 
+def test_employee_sees_own_tenant_but_not_other_members(db: Database, world: dict[str, str]) -> None:
+    with db.session(ctx(world, "erin")) as conn:
+        assert [r["id"] for r in conn.execute("SELECT id::text FROM tenants").fetchall()] == [world["t_emp"]]
+        assert conn.execute("SELECT count(*) AS n FROM memberships").fetchone() == {"n": 1}
+    with db.session(ctx(world, "bob")) as conn:
+        assert conn.execute("SELECT count(*) AS n FROM tenants").fetchone() == {"n": 0}
+
+
+def test_keys_of_other_users_are_hidden(db: Database, world: dict[str, str]) -> None:
+    with db.session(ctx(world, "bob")) as conn:
+        rows = conn.execute("SELECT user_id::text FROM user_keys").fetchall()
+    assert {r["user_id"] for r in rows} <= {world["bob"]}
+
+
+def test_audit_log_is_append_only(db: Database, world: dict[str, str]) -> None:
+    with db.session(ctx(world, "alice")) as conn:
+        R.audit(conn, world["alice"], "test.event", "letter", world["letter_alice"])
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), db.session(ctx(world, "alice")) as conn:
+        conn.execute("DELETE FROM audit_log")
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), db.session(DbContext.as_system()) as conn:
+        conn.execute("UPDATE audit_log SET action = 'x'")
+
+
