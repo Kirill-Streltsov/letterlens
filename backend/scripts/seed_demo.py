@@ -18,3 +18,11 @@ from letterlens.synthetic import generate_corpus, to_document
 CLIENT = {"X-Dev-User": "demo-client"}
 
 
+def main() -> None:
+    settings = Settings(free_letters_per_month=1000)
+    app = create_app(settings)
+    services = app.state.services
+    with services.container.db.session(DbContext.as_system()) as conn:
+        client_user = R.resolve_user(conn, "dev:demo-client")
+        R.update_user(conn, str(client_user["id"]), display_name="Olena K.", preferred_language="uk")
+
