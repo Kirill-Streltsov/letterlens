@@ -26,3 +26,17 @@ def main() -> None:
         client_user = R.resolve_user(conn, "dev:demo-client")
         R.update_user(conn, str(client_user["id"]), display_name="Olena K.", preferred_language="uk")
 
+    picks = [generate_corpus(1, seed=77)[i] for i in (0, 5, 13, 16)] + [HANDWRITTEN[0], HANDWRITTEN[11]]
+    languages = ["en", "uk", "tr", "ar", "en", "de"]
+    with TestClient(app) as client:
+        ids = []
+        for letter, lang in zip(picks, languages, strict=True):
+            body = {"document": to_document(letter).model_dump(mode="json"), "language": lang}
+            r = client.post("/v1/letters", json=body, headers=CLIENT)
+            r.raise_for_status()
+            ids.append(r.json()["id"])
+    print(f"seeded {len(ids)} letters for demo-client")
+
+
+if __name__ == "__main__":
+    main()
