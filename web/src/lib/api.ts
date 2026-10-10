@@ -47,3 +47,19 @@ export const api = {
   exportMe: () => request<Record<string, unknown>>("GET", "/v1/me/export"),
   languages: () => request<Language[]>("GET", "/v1/languages"),
 
+  letters: () => request<LetterListItem[]>("GET", "/v1/letters"),
+  letter: (id: string, lang: string) => request<LetterView>("GET", `/v1/letters/${id}?lang=${encodeURIComponent(lang)}`),
+  createLetter: (document: LetterDocument, language: string, idempotencyKey: string) =>
+    request<Schemas["CreateLetterResponse"]>("POST", "/v1/letters", { document, language }, {
+      "Idempotency-Key": idempotencyKey,
+    }),
+  deleteLetter: (id: string) => request<void>("DELETE", `/v1/letters/${id}`),
+  explain: (id: string, language: string) => request<{ started: boolean }>("POST", `/v1/letters/${id}/explanations`, { language }),
+  ask: (id: string, question: string, language: string) =>
+    request<QuestionResponse>("POST", `/v1/letters/${id}/questions`, { question, language }),
+
+  redeemInvite: (code: string) => request<void>("POST", "/v1/invites/redeem", { code }),
+
+  checkout: (product: "plus" | "seats", tenantId?: string, quantity = 1) =>
+    request<{ url: string }>("POST", "/v1/billing/checkout", { product, tenant_id: tenantId ?? null, quantity }),
+};
