@@ -39,3 +39,23 @@ describe("formatting", () => {
   });
 });
 
+describe("OCR normalization", () => {
+  it("numbers lines per page and drops empty lines", () => {
+    const doc = toDocument(
+      [
+        { text: " Finanzamt  Bochum ", page: 1 },
+        { text: "   ", page: 1 },
+        { text: "Seite 2", page: 2 },
+      ],
+      "test",
+    );
+    expect(doc.lines.map((l) => [l.page, l.index, l.text])).toEqual([
+      [1, 1, "Finanzamt Bochum"],
+      [2, 1, "Seite 2"],
+    ]);
+  });
+
+  it("splits pasted text into lines", () => {
+    expect(documentFromText("a\n\nb").lines).toHaveLength(2);
+  });
+});
