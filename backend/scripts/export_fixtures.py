@@ -41,3 +41,15 @@ def main() -> None:
         save("question_refused", c.post(f"/v1/letters/{lid}/questions",
                                         json={"question": "Should I object?", "language": "en"},
                                         headers=USER).json())
+        save("question_answered", c.post(f"/v1/letters/{lid}/questions",
+                                         json={"question": "What is an Einspruch?", "language": "en"},
+                                         headers=USER).json())
+        save("error", c.get("/v1/letters/00000000-0000-0000-0000-000000000000", headers=USER).json())
+        with app.state.services.container.db.session(DbContext.as_system()) as conn:
+            user = R.resolve_user(conn, "dev:fixture-client")
+            R.delete_user(conn, str(user["id"]))
+    print(f"fixtures written to {OUT}")
+
+
+if __name__ == "__main__":
+    main()
