@@ -98,3 +98,23 @@ struct LetterDetailView: View {
                                 Text(amount.status == .verified ? "found in the letter" : "please check")
                                     .font(.caption).foregroundStyle(amount.status == .verified ? Theme.inkSoft : Theme.check)
                             }
+                            Spacer()
+                            Text(formatMoney(amount.value, amount.currency)).font(.system(.headline, design: .serif))
+                        }
+                    }
+                }
+                .card()
+            }
+        }
+        if let explanation = letter.explanation, !explanation.nextSteps.isEmpty {
+            NextStepsCard(explanation: explanation)
+        }
+        if letter.status == .ready {
+            QuestionCard(letterId: letter.id, language: language)
+            .buttonStyle(.borderedProminent)
+        }
+        if let disclaimer = letter.explanation?.disclaimer {
+            Text(disclaimer).font(.footnote).foregroundStyle(Theme.inkSoft)
+        }
+    }
+
