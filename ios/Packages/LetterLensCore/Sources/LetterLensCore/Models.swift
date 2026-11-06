@@ -191,3 +191,19 @@ public struct QuestionResponse: Codable, Hashable, Sendable {
     public var citations: [Citation]
 }
 
+public struct CreateLetterResponse: Codable, Hashable, Sendable {
+    public var id: String
+    public var status: LetterStatus
+    public var expiresAt: Date
+}
+
+public struct PlanResponse: Codable, Hashable, Sendable {
+    public var plan: String
+    public var planExpiresAt: Date?
+}
+
+public struct ErrorBody: Codable, Hashable, Sendable {
+    public var code: String
+    public var message: String
+    public var requestId: String?
+}
