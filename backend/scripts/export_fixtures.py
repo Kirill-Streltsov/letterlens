@@ -30,20 +30,33 @@ def main() -> None:
     app = create_app(Settings(free_letters_per_month=1000))
     with TestClient(app) as c:
         letter = generate_corpus(1, seed=5)[0]
-        created = c.post("/v1/letters", json={"document": to_document(letter).model_dump(mode="json"),
-                                              "language": "en"}, headers=USER).json()
+        created = c.post(
+            "/v1/letters",
+            json={"document": to_document(letter).model_dump(mode="json"), "language": "en"},
+            headers=USER,
+        ).json()
         save("create_letter", created)
         lid = created["id"]
         save("letter_view", c.get(f"/v1/letters/{lid}", headers=USER).json())
         save("letter_list", c.get("/v1/letters", headers=USER).json())
         save("me", c.get("/v1/me", headers=USER).json())
         save("languages", c.get("/v1/languages", headers=USER).json())
-        save("question_refused", c.post(f"/v1/letters/{lid}/questions",
-                                        json={"question": "Should I object?", "language": "en"},
-                                        headers=USER).json())
-        save("question_answered", c.post(f"/v1/letters/{lid}/questions",
-                                         json={"question": "What is an Einspruch?", "language": "en"},
-                                         headers=USER).json())
+        save(
+            "question_refused",
+            c.post(
+                f"/v1/letters/{lid}/questions",
+                json={"question": "Should I object?", "language": "en"},
+                headers=USER,
+            ).json(),
+        )
+        save(
+            "question_answered",
+            c.post(
+                f"/v1/letters/{lid}/questions",
+                json={"question": "What is an Einspruch?", "language": "en"},
+                headers=USER,
+            ).json(),
+        )
         save("error", c.get("/v1/letters/00000000-0000-0000-0000-000000000000", headers=USER).json())
         with app.state.services.container.db.session(DbContext.as_system()) as conn:
             user = R.resolve_user(conn, "dev:fixture-client")
