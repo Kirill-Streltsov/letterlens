@@ -162,3 +162,26 @@ aws cloudformation describe-stacks --stack-name LetterLens-prod --query 'Stacks[
 
 ## 9. Your platform admin account
 
+1. Sign up on the web app with your own e-mail address.
+2. To give yourself the cost dashboard, add your user to the Cognito group `platform_admin`:
+   ```bash
+   aws cognito-idp admin-add-user-to-group --user-pool-id <UserPoolId> --username <your-email> --group-name platform_admin
+   ```
+
+Result: `GET /v1/admin/costs` answers for your account.
+
+## 10. Live evaluation and language status
+
+The offline gate runs on every pull request. Run the live gate with the real model
+before you invite users, and after every prompt or model change.
+
+1. Open **Actions > CI > Run workflow**. Select **live_eval**.
+2. Read the job summary. All gates must pass.
+3. Update the language status on your Mac and commit the change:
+   ```bash
+   cd ~/letterlens/backend
+   LETTERLENS_LLM_PROVIDER=mistral LETTERLENS_LLM_API_KEY='<MISTRAL_API_KEY>' \
+     uv run python -m evals.run --profile live --update-languages
+   git commit -am "Language status from live evaluation" && git push
+   ```
+
