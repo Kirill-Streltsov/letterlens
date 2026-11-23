@@ -21,3 +21,13 @@ an automated test. Review this document when an interface or a processor changes
 
 ## 3. Threats
 
+| Id | Threat (STRIDE) | Mitigation | Evidence |
+|---|---|---|---|
+| T1 | A user reads another user's letter (I) | RLS on every table; the API sets the user per transaction; the app role cannot bypass RLS; ids are random UUIDs; foreign rows return 404 | `tests/test_rls.py`, `tests/test_api.py::test_other_users_get_404` |
+
+## 4. Residual risks
+
+- No WAF (ADR-0002). A large bot attack can use the free quotas. Response: the runbook alarm procedure; WAF is a one-construct upgrade.
+- Names outside the address block are not pseudonymized. The provider is EU-based and has training turned off.
+- The KEK is an SSM parameter, not a hardware key. Upgrade path: KMS customer-managed keys.
+- An external penetration test has not been done. Do it before scaling beyond the pilot.
