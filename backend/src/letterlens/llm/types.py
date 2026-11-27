@@ -13,6 +13,7 @@ class Task(StrEnum):
     ANSWER = "answer"
     GUARD = "guard"
     BACKTRANSLATE = "backtranslate"
+    TRANSLATE_EXPLANATION = "translate_explanation"
 
 
 @dataclass(frozen=True)
