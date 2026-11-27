@@ -1,36 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
 
 import { EnvelopeArt } from "@/components/Brand";
 import { Header } from "@/components/Shell";
-import { signIn } from "@/lib/auth";
-import { type AppConfig, loadConfig } from "@/lib/config";
 
 const FEATURES = [
   {
     title: "Plain language, your language",
-    text: "A short summary in English, Turkish, Arabic, Ukrainian, Russian or plain German. Every sentence points to the line in the original.",
+    text: "A short summary in English, Turkish, Arabic, Ukrainian, Russian or plain German. Point at a sentence to highlight the lines in the original that it comes from.",
   },
   {
-    title: "Deadlines you can trust",
+    title: "Deadlines, checked",
     text: "Dates and amounts are checked against the letter. If a date cannot be found in the text, it is marked “please check”, never shown as a fact.",
   },
   {
-    text: "LetterLens explains; it does not give legal advice. Share a letter with a free counselling service with one tap, and only if you want.",
+    title: "Explains, never decides for you",
+    text: "LetterLens explains; it does not give legal advice. When you need help with your own case, it tells you where to find free counselling.",
   },
 ];
 
 export default function Landing() {
-  const [config, setConfig] = useState<AppConfig | null>(null);
-  const [devUser, setDevUser] = useState("demo-client");
-
-  useEffect(() => {
-    loadConfig().then(setConfig).catch(() => setConfig(null));
-  }, []);
-
-  const local = config?.stage === "local";
-
   return (
     <>
       <Header />
@@ -43,33 +33,16 @@ export default function Landing() {
               Tax office, Jobcenter, health insurer, immigration office, landlord: LetterLens tells you what the letter
               says, what it wants from you, and by when.
             </p>
-            {local ? (
-              <form
-                className="card stack"
-                style={{ maxWidth: 420 }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void signIn(devUser);
-                }}
-              >
-                <label htmlFor="dev-user">Local demo: sign in as</label>
-                <input id="dev-user" value={devUser} onChange={(e) => setDevUser(e.target.value)} />
-                <p className="faint">
-                  Use <code>demo-client</code> for the demo letters (after <code>make seed</code>).
-                </p>
-                <button className="btn" type="submit">
-                  Continue
-                </button>
-              </form>
-            ) : (
-              <div className="row">
-                <button className="btn" onClick={() => void signIn()} disabled={!config}>
-                  Sign in or create an account
-                </button>
-              </div>
-            )}
+            <div className="row">
+              <Link className="btn" href="/signin/?mode=signup">
+                Create a free account
+              </Link>
+              <Link className="btn ghost" href="/signin/">
+                Sign in
+              </Link>
+            </div>
             <p className="faint" style={{ marginTop: 16 }}>
-              General information, not legal advice. Images stay on your device; only the text is processed, in the EU.
+              General information, not legal advice. Photos and PDFs are read on your device; only the text is sent, to servers in the EU.
             </p>
           </div>
           <EnvelopeArt />

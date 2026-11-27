@@ -11,7 +11,7 @@ health data (Art. 9 GDPR) and data about residence status.
 | Letter text lines | Reader (OCR on device) | Explanation | Neon, encrypted per user | 30 days by default (Plus: up to 365), then deleted by the daily job |
 | Letter images | Reader, only with consent | The reader can open the original later | S3, encrypted | Deleted with the letter; lifecycle rule as backstop |
 | Results (facts, explanations) | Pipeline | Display | Neon, encrypted per user | With the letter |
-| Account | Cognito | Sign-in | Cognito (e-mail), Neon (subject id, plan, optional display name) | Until account deletion |
+| Account | Cognito | Sign-in | Cognito (e-mail, password hash), Neon (subject id, plan, optional display name) | Until account deletion; `DELETE /v1/me` removes the Neon rows and the Cognito user |
 | Cost ledger | Gateway | Cost control | Neon, no content | 13 months, deleted by the daily job |
 | Audit log | API | Accountability | Neon, no content | 3 years; the operator deletes older rows with the owner role (the app role cannot delete) |
 
