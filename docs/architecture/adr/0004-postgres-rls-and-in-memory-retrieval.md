@@ -5,7 +5,7 @@ Status: accepted · Date: 2026-11-16
 ## Context
 
 Readers own letters, and nobody else may see them. A bug in one query must not leak
-data. The explanation corpus is small (24 passages) and curated by hand.
+data. The explanation corpus is small (27 passages) and curated by hand.
 
 ## Decision
 
@@ -19,8 +19,8 @@ data. The explanation corpus is small (24 passages) and curated by hand.
 
 ## Consequences
 
-- Isolation is tested as the real application role (`tests/test_rls.py`, 19 tests).
-- Retrieval needs no database round trip and no vector extension. At 24 passages, BM25 + type filter reaches recall@4 of 99 %.
+- Isolation is tested as the real application role (`tests/test_rls.py`, 12 tests).
+- Retrieval needs no database round trip and no vector extension. At 27 passages, BM25 + type filter reaches recall@4 of 99 %.
 - Corpus changes go through code review, which is the right control for content with legal weight.
 
 ## When to change
