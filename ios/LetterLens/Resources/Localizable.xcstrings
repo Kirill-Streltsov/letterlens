@@ -2952,6 +2952,40 @@
         }
       }
     },
+    "Page %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصفحة %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Страница %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfa %lld"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сторінка %lld"
+          }
+        }
+      }
+    },
     "Password": {
       "localizations": {
         "ar": {
@@ -3020,6 +3054,40 @@
         }
       }
     },
+    "Photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصورة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фото"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraf"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фото"
+          }
+        }
+      }
+    },
     "Photos": {
       "localizations": {
         "ar": {
@@ -3050,6 +3118,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Фото"
+          }
+        }
+      }
+    },
+    "Pinch or double-tap to zoom": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "للتكبير، باعد بين إصبعين أو انقر مرتين"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Vergrößern mit zwei Fingern aufziehen oder doppelt tippen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы увеличить, разведите пальцы или коснитесь дважды"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınlaştırmak için iki parmağınızla açın veya iki kez dokunun"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щоб збільшити, розведіть пальці або торкніться двічі"
           }
         }
       }
@@ -4145,6 +4247,40 @@
         }
       }
     },
+    "Show as": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض كـ"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen als"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать как"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şöyle göster"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показати як"
+          }
+        }
+      }
+    },
     "Show less": {
       "localizations": {
         "ar": {
@@ -4587,36 +4723,70 @@
         }
       }
     },
-    "Text recognition runs on this iPhone. Only the text is sent, processed in the EU and deleted after 30 days.": {
+    "Text": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يتم التعرف على النص على هذا الـ iPhone. يُرسل النص فقط، ويُعالج داخل الاتحاد الأوروبي ويُحذف بعد 30 يومًا."
+            "value": "النص"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Texterkennung läuft auf diesem iPhone. Nur der Text wird gesendet, in der EU verarbeitet und nach 30 Tagen gelöscht."
+            "value": "Text"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текст распознаётся на этом iPhone. Отправляется только текст, он обрабатывается в ЕС и удаляется через 30 дней."
+            "value": "Текст"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metin tanıma bu iPhone'da çalışır. Yalnızca metin gönderilir, AB'de işlenir ve 30 gün sonra silinir."
+            "value": "Metin"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текст розпізнається на цьому iPhone. Надсилається лише текст, він обробляється в ЄС і видаляється через 30 днів."
+            "value": "Текст"
+          }
+        }
+      }
+    },
+    "Text recognition runs on this iPhone, and the photo stays here. Only the text is sent, processed in the EU and deleted after 30 days.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتم التعرف على النص على هذا الـ iPhone، وتبقى الصورة عليه. يُرسل النص فقط، ويُعالج داخل الاتحاد الأوروبي ويُحذف بعد 30 يومًا."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Texterkennung läuft auf diesem iPhone, und das Foto bleibt hier. Nur der Text wird gesendet, in der EU verarbeitet und nach 30 Tagen gelöscht."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст распознаётся на этом iPhone, и фото остаётся здесь. Отправляется только текст, он обрабатывается в ЕС и удаляется через 30 дней."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metin tanıma bu iPhone'da çalışır ve fotoğraf burada kalır. Yalnızca metin gönderilir, AB'de işlenir ve 30 gün sonra silinir."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст розпізнається на цьому iPhone, і фото залишається тут. Надсилається лише текст, він обробляється в ЄС і видаляється через 30 днів."
           }
         }
       }

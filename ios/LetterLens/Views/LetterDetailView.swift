@@ -13,8 +13,9 @@ struct LetterDetailView: View {
     /// Languages this screen asked the server to write. A run that ends without one of them means
     /// the explanation could not be written in that language.
     @State private var requested: Set<String> = []
-    @State private var highlighted: Set<String> = []
-    @State private var showOriginal = false
+    /// Set to open the original letter; carries the lines to highlight. A sheet opened with
+    /// `isPresented` can read a stale `highlighted`, so the lines travel with the request.
+    @State private var original: OriginalRequest?
     @State private var confirmDelete = false
     @State private var toast: Toast?
 
@@ -55,18 +56,26 @@ struct LetterDetailView: View {
                         ForEach(model.languages) { Text(verbatim: $0.nativeName).tag($0.code) }
                     } label: { Label("Language", systemImage: "globe") }
                     .pickerStyle(.menu)
-                    Button { highlighted = []; showOriginal = true } label: { Label("Original letter", systemImage: "doc.text") }
+                    Button { original = OriginalRequest(highlighted: []) } label: { Label("Original letter", systemImage: "doc.text") }
                     Divider()
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete letter", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis") }
             }
         }
-        .sheet(isPresented: $showOriginal) { OriginalSheet(lines: letter?.lines ?? [], highlighted: highlighted) }
+        .sheet(item: $original) { request in
+            OriginalSheet(lines: letter?.lines ?? [], highlighted: request.highlighted,
+                          photos: model.me.map { PhotoStore.pages(user: $0.id, letter: letterId) } ?? [])
+        }
         .confirmationDialog("Delete this letter and its results?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 Task {
-                    try? await model.api.deleteLetter(id: letterId)
-                    dismiss()
+                    do {
+                        try await model.api.deleteLetter(id: letterId)
+                        if let user = model.me?.id { PhotoStore.delete(user: user, letter: letterId) }
+                        dismiss()
+                    } catch {
+                        model.show(error)
+                    }
                 }
             }
         }
@@ -104,8 +113,7 @@ struct LetterDetailView: View {
         if let explanation = letter.explanation {
             SummaryCard(explanation: explanation, sender: letter.facts?.sender.value,
                         letterType: letter.classification?.letterType) { ids in
-                highlighted = Set(ids)
-                showOriginal = true
+                original = OriginalRequest(highlighted: Set(ids))
             }
             .rise(0.05)
             .id(explanation.language)
@@ -572,49 +580,164 @@ struct TypingDots: View {
 
 // MARK: - Sheets
 
+struct OriginalRequest: Identifiable {
+    let id = UUID()
+    let highlighted: Set<String>
+}
+
 struct OriginalSheet: View {
     let lines: [OcrLine]
     let highlighted: Set<String>
+    /// The scanned pages kept on this iPhone; empty for pasted letters.
+    var photos: [URL] = []
     @Environment(\.dismiss) private var dismiss
+    @State private var showPhoto = true
     @State private var marked = false
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(lines) { line in
-                            let hit = highlighted.contains(line.id)
-                            Text(line.text)
-                                .font(.system(.body, design: .serif))
-                                .foregroundStyle(Theme.ink)
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(alignment: .leading) {
-                                    if hit {
-                                        RoundedRectangle(cornerRadius: 4).fill(Theme.marker)
-                                            .scaleEffect(x: marked ? 1 : 0, anchor: .leading)
-                                    }
-                                }
-                                .id(line.id)
-                        }
-                    }
-                    .environment(\.locale, Locale(identifier: "de"))
-                    .padding(20)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
-                    .shadow(color: Theme.ink.opacity(0.12), radius: 16, y: 8)
-                    .padding()
-                }
-                .onAppear {
-                    if let first = lines.first(where: { highlighted.contains($0.id) }) { proxy.scrollTo(first.id, anchor: .center) }
-                    withAnimation(.easeOut(duration: 0.7).delay(0.35)) { marked = true }
+            Group {
+                if showPhoto, !photos.isEmpty {
+                    PhotoPages(urls: photos, lines: lines, highlighted: highlighted)
+                        .transition(.opacity)
+                } else {
+                    text.transition(.opacity)
                 }
             }
+            .animation(Motion.snappy, value: showPhoto)
             .paperBackground()
             .navigationTitle("Original letter")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar {
+                if !photos.isEmpty {
+                    ToolbarItem(placement: .principal) {
+                        Picker("Show as", selection: $showPhoto) {
+                            Text("Photo").tag(true)
+                            Text("Text").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
         }
+    }
+
+    private var text: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(lines) { line in
+                        let hit = highlighted.contains(line.id)
+                        Text(line.text)
+                            .font(.system(.body, design: .serif))
+                            .foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(alignment: .leading) {
+                                if hit {
+                                    RoundedRectangle(cornerRadius: 4).fill(Theme.marker)
+                                        .scaleEffect(x: marked ? 1 : 0, anchor: .leading)
+                                }
+                            }
+                            .id(line.id)
+                    }
+                }
+                .environment(\.locale, Locale(identifier: "de"))
+                .padding(20)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
+                .shadow(color: Theme.ink.opacity(0.12), radius: 16, y: 8)
+                .padding()
+            }
+            .onAppear {
+                if let first = lines.first(where: { highlighted.contains($0.id) }) { proxy.scrollTo(first.id, anchor: .center) }
+                withAnimation(.easeOut(duration: 0.7).delay(0.35)) { marked = true }
+            }
+        }
+    }
+}
+
+/// The scanned pages with a highlighter over the lines a summary sentence came from.
+/// Pinch or double-tap to zoom; the content is laid out wider (not scaled), so it scrolls both ways.
+struct PhotoPages: View {
+    let urls: [URL]
+    let lines: [OcrLine]
+    let highlighted: Set<String>
+    @State private var images: [UIImage]?
+    @State private var zoom: CGFloat = 1
+    @State private var zoomAtStart: CGFloat = 1
+    @State private var marked = false
+
+    private var firstHit: String? { lines.first { highlighted.contains($0.id) && $0.bbox != nil }?.id }
+
+    var body: some View {
+        GeometryReader { outer in
+            ScrollViewReader { proxy in
+                ScrollView([.vertical, .horizontal]) {
+                    VStack(spacing: 16) {
+                        if let images {
+                            ForEach(Array(images.enumerated()), id: \.offset) { index, image in
+                                page(image, number: index + 1)
+                            }
+                            Label("Pinch or double-tap to zoom", systemImage: "arrow.up.left.and.arrow.down.right")
+                                .font(.caption).foregroundStyle(Theme.inkFaint)
+                        } else {
+                            ProgressView().padding(.top, 60)
+                        }
+                    }
+                    .padding()
+                    .frame(width: outer.size.width * zoom)
+                }
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .onChanged { zoom = min(max(zoomAtStart * $0.magnification, 1), 4) }
+                        .onEnded { _ in zoomAtStart = zoom }
+                )
+                .onTapGesture(count: 2) {
+                    withAnimation(Motion.spring) { zoom = zoom > 1 ? 1 : 2.5 }
+                    zoomAtStart = zoom
+                    if let firstHit { withAnimation(Motion.spring) { proxy.scrollTo(firstHit, anchor: .center) } }
+                }
+                .task {
+                    let urls = urls
+                    images = await Task.detached(priority: .userInitiated) {
+                        urls.compactMap { UIImage(contentsOfFile: $0.path)?.preparingForDisplay() }
+                    }.value
+                    guard let firstHit else { return }
+                    try? await Task.sleep(for: .milliseconds(80))
+                    proxy.scrollTo(firstHit, anchor: .center)
+                    withAnimation(.easeOut(duration: 0.7).delay(0.3)) { marked = true }
+                }
+            }
+        }
+    }
+
+    private func page(_ image: UIImage, number: Int) -> some View {
+        let hits = lines.filter { $0.page == number && $0.bbox != nil && highlighted.contains($0.id) }
+        return Image(uiImage: image)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .overlay {
+                GeometryReader { geo in
+                    ForEach(hits) { line in
+                        let box = line.bbox!
+                        let pad = 0.004 * geo.size.width
+                        let width = box.w * geo.size.width + 2 * pad, height = box.h * geo.size.height + 2 * pad
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(Theme.marker)
+                            .blendMode(.multiply)
+                            .frame(width: width, height: height)
+                            .scaleEffect(x: marked ? 1 : 0.001, anchor: .leading)
+                            .position(x: box.x * geo.size.width - pad + width / 2, y: box.y * geo.size.height - pad + height / 2)
+                            .id(line.id)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
+            .shadow(color: Theme.ink.opacity(0.12), radius: 16, y: 8)
+            .accessibilityLabel(Text("Page \(number)"))
     }
 }

@@ -8,6 +8,8 @@ struct NewLetterView: View {
     @State private var showScanner = false
     @State private var photos: [PhotosPickerItem] = []
     @State private var document: LetterDocument?
+    /// The pages `document` was read from; kept on this iPhone with the letter.
+    @State private var pages: [CGImage] = []
     @State private var pasted = ""
     @State private var language = "en"
     @State private var working: String?
@@ -36,7 +38,7 @@ struct NewLetterView: View {
                 step(2, "Explain in").rise(0.15)
                 languageChips.rise(0.2)
 
-                Label("Text recognition runs on this iPhone. Only the text is sent, processed in the EU and deleted after 30 days.",
+                Label("Text recognition runs on this iPhone, and the photo stays here. Only the text is sent, processed in the EU and deleted after 30 days.",
                       systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(Theme.inkSoft)
                     .padding(.top, 4)
@@ -151,7 +153,7 @@ struct NewLetterView: View {
                 Pill(text: "\(lines.count) lines recognized", kind: .ok, icon: "text.viewfinder")
                 Spacer()
                 Button(role: .destructive) {
-                    withAnimation(Motion.spring) { self.document = nil; photos = [] }
+                    withAnimation(Motion.spring) { self.document = nil; pages = []; photos = [] }
                 } label: { Label("Discard", systemImage: "trash") }
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.danger)
             }
@@ -226,7 +228,7 @@ struct NewLetterView: View {
         working = "Loading photos…"
         var images: [CGImage] = []
         for item in items {
-            if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data)?.cgImage {
+            if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data)?.upright {
                 images.append(image)
             }
         }
@@ -242,6 +244,7 @@ struct NewLetterView: View {
                 model.error = "No text was found. Try again with more light and the whole page in view."
             } else {
                 document = result
+                pages = images
             }
         } catch {
             model.show(error)
@@ -255,7 +258,11 @@ struct NewLetterView: View {
         working = "Sending…"
         defer { working = nil }
         do {
-            _ = try await model.api.createLetter(doc, language: language, idempotencyKey: idempotencyKey)
+            let created = try await model.api.createLetter(doc, language: language, idempotencyKey: idempotencyKey)
+            if document != nil, !pages.isEmpty, let user = model.me?.id {
+                // The letter is on the server either way; without the photo the text view still works.
+                try? await PhotoStore.save(pages, user: user, letter: created.id)
+            }
             await model.loadProfile()
             dismiss()
         } catch {
@@ -313,5 +320,16 @@ struct WorkingOverlay: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+private extension UIImage {
+    /// The pixels the right way up. Photos from the camera are often stored sideways with an
+    /// orientation flag that `cgImage` ignores; text recognition and the kept photo need them upright.
+    var upright: CGImage? {
+        guard imageOrientation != .up else { return cgImage }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in draw(at: .zero) }.cgImage
     }
 }
