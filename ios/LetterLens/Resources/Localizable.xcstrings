@@ -4791,6 +4791,40 @@
         }
       }
     },
+    "The explanation could not be written in %@. Please try again later.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت كتابة الشرح باللغة %@. يُرجى المحاولة مرة أخرى لاحقاً."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Erklärung konnte nicht in %@ geschrieben werden. Bitte versuchen Sie es später noch einmal."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось написать объяснение на языке «%@». Пожалуйста, попробуйте позже."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıklama %@ dilinde yazılamadı. Lütfen daha sonra tekrar deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося написати пояснення мовою «%@». Будь ласка, спробуйте пізніше."
+          }
+        }
+      }
+    },
     "Too many attempts. Wait a few minutes, then try again.": {
       "localizations": {
         "ar": {

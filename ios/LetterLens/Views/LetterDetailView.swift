@@ -6,10 +6,13 @@ struct LetterDetailView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var letter: LetterView?
+    /// The language the screen asks the server for. Only `pick` (the reader) and `load` (following
+    /// the letter's own language) change it.
     @State private var language = "en"
-    /// Set while the app (not the reader) changes `language`, so onChange does not start a new run.
-    @State private var syncingLanguage = false
     @State private var userPickedLanguage = false
+    /// Languages this screen asked the server to write. A run that ends without one of them means
+    /// the explanation could not be written in that language.
+    @State private var requested: Set<String> = []
     @State private var highlighted: Set<String> = []
     @State private var showOriginal = false
     @State private var confirmDelete = false
@@ -48,7 +51,7 @@ struct LetterDetailView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Picker(selection: $language) {
+                    Picker(selection: Binding(get: { language }, set: { pick($0) })) {
                         ForEach(model.languages) { Text(verbatim: $0.nativeName).tag($0.code) }
                     } label: { Label("Language", systemImage: "globe") }
                     .pickerStyle(.menu)
@@ -68,18 +71,9 @@ struct LetterDetailView: View {
             }
         }
         .toast($toast)
-        .onChange(of: language) { _, code in
-            if syncingLanguage { syncingLanguage = false; return }
-            userPickedLanguage = true
-            Task { await switchLanguage(code) }
-        }
         .task {
             // Only a start value: the reader has not picked anything yet.
-            let start = model.me?.preferredLanguage ?? "en"
-            if start != language {
-                syncingLanguage = true
-                language = start
-            }
+            if letter == nil { language = model.me?.preferredLanguage ?? "en" }
             await load()
         }
         .environment(\.locale, L10n.locale(screenLanguage))
@@ -92,9 +86,14 @@ struct LetterDetailView: View {
             ProcessingCard(failed: letter.status == .failed, translating: letter.explanation != nil)
                 .transition(.scale(scale: 0.95).combined(with: .opacity))
                 .task(id: letter.status) {
+                    // Polls until the status changes (which restarts this task) or the card goes away.
+                    // A run can take a minute, so one check is not enough.
                     guard letter.status != .failed else { return }
-                    try? await Task.sleep(for: .seconds(1.5))
-                    await load()
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        if Task.isCancelled { return }
+                        await load()
+                    }
                 }
         }
         if letter.degraded {
@@ -136,31 +135,62 @@ struct LetterDetailView: View {
         }
     }
 
+    /// The reader picked a language in the menu.
+    private func pick(_ code: String) {
+        guard code != language else { return }
+        userPickedLanguage = true
+        language = code
+        Task { await load() }
+    }
+
     private func load() async {
+        let asked = language
+        let loaded: LetterView
         do {
-            let loaded = try await model.api.letter(id: letterId, language: language)
-            withAnimation(Motion.spring) { letter = loaded }
-            // Until the reader picks a language, follow the one chosen when the letter was added. The
-            // pipeline writes English first and translates after that, so the explanation that exists
-            // now can be a different language from the one that is on its way.
-            if !userPickedLanguage, loaded.language != language {
-                syncingLanguage = true
-                language = loaded.language
-                await load()
-            }
+            loaded = try await model.api.letter(id: letterId, language: asked)
         } catch {
             model.show(error)
+            return
+        }
+        // The reader picked another language while this request was on its way: a newer load shows it.
+        guard asked == language else { return }
+        withAnimation(Motion.spring) { letter = loaded }
+        // Until the reader picks a language, follow the one chosen when the letter was added. The
+        // pipeline writes English first and translates after that, so the explanation that exists
+        // now can be a different language from the one that is on its way.
+        if !userPickedLanguage, loaded.language != asked {
+            language = loaded.language
+            await load()
+            return
+        }
+        guard userPickedLanguage, loaded.status == .ready, !loaded.explanationLanguages.contains(asked) else { return }
+        if requested.contains(asked) {
+            // The run for this language ended without it: go back to the explanation on screen.
+            requested.remove(asked)
+            let shown = loaded.explanation?.language ?? loaded.language
+            language = shown
+            toast = Toast(text: L10n.format("The explanation could not be written in %@. Please try again later.",
+                                            L10n.code(shown), model.languageName(asked)),
+                          icon: "exclamationmark.triangle.fill", isError: true)
+        } else {
+            await requestExplanation(asked)
         }
     }
 
-    private func switchLanguage(_ code: String) async {
-        guard let letter, !letter.explanationLanguages.contains(code) else { await load(); return }
+    /// Asks the server to write the explanation in a new language. While another language is being
+    /// written the server answers 409; the polling then tries again once that run is done.
+    private func requestExplanation(_ code: String) async {
         do {
             try await model.api.requestExplanation(id: letterId, language: code)
-            withAnimation(Motion.spring) { self.letter?.status = .processing }
+            requested.insert(code)
+        } catch let error as APIError where error.status == 409 {
+            // Busy with another run: keep polling, the next ready load asks again.
         } catch {
             model.show(error)
+            return
         }
+        guard code == language else { return }
+        withAnimation(Motion.spring) { letter?.status = .processing }
     }
 }
 
