@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0FF3C9AD55E196568BFFF449 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A858ADA69DC347092245AD0 /* Theme.swift */; };
+		264E08A789FE19C9A126D975 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6BE64C0895A7937A79C0542 /* AuthView.swift */; };
 		342FDCC9DE09BEFED4A8E091 /* LetterLensCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3861C37D078A05F56F70AF49 /* LetterLensCore */; };
 		39A5EFEEA89FAA2E8A73BAF6 /* DeviceServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94F48A1AE1FEBDCC4D894DFB /* DeviceServices.swift */; };
 		42D9A83FEA182E65F654BF3A /* Illustrations.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C12322C830073ED6EC89B7 /* Illustrations.swift */; };
@@ -39,6 +40,7 @@
 		94F48A1AE1FEBDCC4D894DFB /* DeviceServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceServices.swift; sourceTree = "<group>"; };
 		B4C12322C830073ED6EC89B7 /* Illustrations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Illustrations.swift; sourceTree = "<group>"; };
 		BE06B20FB1A35F173C14E4D0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C6BE64C0895A7937A79C0542 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
 		C8FED439E87EFDDF27B57E5C /* LetterDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterDetailView.swift; sourceTree = "<group>"; };
 		D4AD1AAFA2468B079AEC827A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		F909FC77F12F165290294A1B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -78,6 +80,7 @@
 		51B42C1413F3896452136756 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				C6BE64C0895A7937A79C0542 /* AuthView.swift */,
 				6140D6B93E90EADCC36E561C /* Components.swift */,
 				B4C12322C830073ED6EC89B7 /* Illustrations.swift */,
 				C8FED439E87EFDDF27B57E5C /* LetterDetailView.swift */,
@@ -219,6 +222,7 @@
 			files = (
 				550F2E27C993146B8ED256CF /* AppModel.swift in Sources */,
 				79667A9DB14FB0E1190B2308 /* AuthService.swift in Sources */,
+				264E08A789FE19C9A126D975 /* AuthView.swift in Sources */,
 				8CFA3FE74C3A160BEF33C5C9 /* Components.swift in Sources */,
 				39A5EFEEA89FAA2E8A73BAF6 /* DeviceServices.swift in Sources */,
 				42D9A83FEA182E65F654BF3A /* Illustrations.swift in Sources */,

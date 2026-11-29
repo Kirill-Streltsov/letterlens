@@ -57,3 +57,12 @@ schemes:
       storeKitConfiguration: LetterLens/Resources/LetterLens.storekit
     archive:
       config: Release
+  # The same app against the production API and real sign-in (Config/Release.xcconfig).
+  LetterLens Live:
+    build:
+      targets:
+        LetterLens: all
+    run:
+      config: Release
+    archive:
+      config: Release

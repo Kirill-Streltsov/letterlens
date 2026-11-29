@@ -410,7 +410,6 @@ class LetterLensStack(Stack):
             max_age=3000,
         )
 
-        oauth_scopes = [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE]
         web_client = user_pool.add_client(
             "WebClient",
             generate_secret=False,
@@ -424,18 +423,17 @@ class LetterLensStack(Stack):
             disable_o_auth=True,
             enable_token_revocation=True,
         )
+        # The iOS app draws its own sign-in screens too (ADR-0009), with the same API as the web.
         ios_client = user_pool.add_client(
             "IosClient",
             generate_secret=False,
             prevent_user_existence_errors=True,
             access_token_validity=Duration.hours(1),
+            id_token_validity=Duration.hours(1),
             refresh_token_validity=Duration.days(60),
-            o_auth=cognito.OAuthSettings(
-                flows=cognito.OAuthFlows(authorization_code_grant=True),
-                scopes=oauth_scopes,
-                callback_urls=["letterlens://auth/callback"],
-                logout_urls=["letterlens://auth/logout"],
-            ),
+            auth_flows=cognito.AuthFlow(user_password=True),
+            disable_o_auth=True,
+            enable_token_revocation=True,
         )
 
         # Values the Lambda functions read at runtime. They live in SSM (not in

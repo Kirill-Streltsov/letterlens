@@ -4,3 +4,6 @@ LL_API_BASE_URL = https:/$()/d29qneyrss9rci.cloudfront.net
 LL_AUTH_DOMAIN = letterlens-ks26.auth.eu-central-1.amazoncognito.com
 LL_CLIENT_ID = 7v24ps3tv4usp7pljsrnfs6d2r
 LL_DEV_USER =
+
+// Your Apple team for signing, outside git: put DEVELOPMENT_TEAM = <id> in Config/Signing.local.xcconfig.
+#include? "Signing.local.xcconfig"

@@ -51,3 +51,4 @@ web/tsconfig.tsbuildinfo
 infra/ci-outputs.json
 docs/guide/guide.html
 docs/guide/__pycache__/
+ios/Config/*.local.xcconfig

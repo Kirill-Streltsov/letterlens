@@ -4,3 +4,6 @@ LL_API_BASE_URL = http:/$()/localhost:8000
 LL_AUTH_DOMAIN =
 LL_CLIENT_ID =
 LL_DEV_USER = demo-client
+
+// Your Apple team for signing, outside git: put DEVELOPMENT_TEAM = <id> in Config/Signing.local.xcconfig.
+#include? "Signing.local.xcconfig"

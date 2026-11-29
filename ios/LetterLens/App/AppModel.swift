@@ -56,15 +56,16 @@ final class AppModel {
         }
     }
 
-    func signIn() async {
-        do {
-            try await auth.signIn()
-            await loadProfile()
-        } catch AuthError.cancelled {
-            return
-        } catch {
-            self.error = error.localizedDescription
-        }
+    /// Local demo builds: the dev header stands in for a session.
+    func signInDev() async {
+        await auth.signInDev()
+        await loadProfile()
+    }
+
+    /// Called by the sign-in screens when Cognito returns tokens.
+    func didSignIn(_ tokens: CognitoTokens) async {
+        await auth.store(tokens)
+        await loadProfile()
     }
 
     func signOut() async {
