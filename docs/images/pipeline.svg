@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5472"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="328" rx="18" fill="#f4eee2" stroke="#d9cdb3" stroke-width="2"/>
+
+  <!-- legend -->
+  <g font-size="11.5" fill="#4b5472">
+    <text x="28" y="36" font-weight="700" fill="#8a8fa3" letter-spacing="1.2" font-size="11">PIPELINE PER LETTER</text>
+    <rect x="560" y="25" width="14" height="14" rx="4" fill="#e6ecf8" stroke="#2a4b98"/><text x="580" y="36">classic ML / search</text>
+    <rect x="704" y="25" width="14" height="14" rx="4" fill="#efe9f8" stroke="#6b4fa0"/><text x="724" y="36">LLM call</text>
+    <rect x="790" y="25" width="14" height="14" rx="4" fill="#e3f1ea" stroke="#2f6b55"/><text x="810" y="36">deterministic code</text>
+  </g>
+
+  <!-- cards -->
+  <rect x="24"  y="52" width="140" height="168" rx="12" fill="#e6ecf8" stroke="#2a4b98" stroke-width="1.5"/>
+  <rect x="180" y="52" width="140" height="168" rx="12" fill="#efe9f8" stroke="#6b4fa0" stroke-width="1.5"/>
+  <rect x="336" y="52" width="140" height="168" rx="12" fill="#e3f1ea" stroke="#2f6b55" stroke-width="1.5"/>
+  <rect x="492" y="52" width="140" height="168" rx="12" fill="#e6ecf8" stroke="#2a4b98" stroke-width="1.5"/>
+  <rect x="648" y="52" width="140" height="168" rx="12" fill="#efe9f8" stroke="#6b4fa0" stroke-width="1.5"/>
+  <rect x="804" y="52" width="132" height="168" rx="12" fill="#efe9f8" stroke="#6b4fa0" stroke-width="1.5" stroke-dasharray="5 3"/>
+
+  <g stroke="#4b5472" stroke-width="1.8" marker-end="url(#arrow)">
+    <line x1="164" y1="136" x2="178" y2="136"/>
+    <line x1="320" y1="136" x2="334" y2="136"/>
+    <line x1="476" y1="136" x2="490" y2="136"/>
+    <line x1="632" y1="136" x2="646" y2="136"/>
+    <line x1="788" y1="136" x2="802" y2="136"/>
+  </g>
+
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="15.5" font-weight="700">
+    <text x="38"  y="78" fill="#2a4b98">1 Classify</text>
+    <text x="194" y="78" fill="#6b4fa0">2 Extract</text>
+    <text x="350" y="78" fill="#2f6b55">3 Verify</text>
+    <text x="506" y="78" fill="#2a4b98">4 Retrieve</text>
+    <text x="662" y="78" fill="#6b4fa0">5 Explain</text>
+    <text x="818" y="78" fill="#6b4fa0">6 Translate</text>
+  </g>
+  <g font-size="11.5" fill="#1b2540">
+    <text x="38" y="102">TF-IDF + logistic</text>
+    <text x="38" y="118">regression,</text>
+    <text x="38" y="134">temperature-scaled;</text>
+    <text x="38" y="150">abstains below 0.5</text>
+
+    <text x="194" y="102">injected instructions</text>
+    <text x="194" y="118">removed; names, IBANs,</text>
+    <text x="194" y="134">tax IDs → placeholders;</text>
+    <text x="194" y="150">strict JSON schema;</text>
+    <text x="194" y="166">each fact cites a line</text>
+
+    <text x="350" y="102">German date and</text>
+    <text x="350" y="118">amount parsers check</text>
+    <text x="350" y="134">value + meaning in the</text>
+    <text x="350" y="150">cited line; periods use</text>
+    <text x="350" y="166">the legal rules</text>
+
+    <text x="506" y="102">BM25 + embeddings,</text>
+    <text x="506" y="118">rank fusion over 27</text>
+    <text x="506" y="134">curated, dated legal</text>
+    <text x="506" y="150">passages; filtered by</text>
+    <text x="506" y="166">letter type</text>
+
+    <text x="662" y="102">plain summary; every</text>
+    <text x="662" y="118">sentence cites lines,</text>
+    <text x="662" y="134">every next step a</text>
+    <text x="662" y="150">passage; a sanitizer</text>
+    <text x="662" y="166">drops advice and new</text>
+    <text x="662" y="182">numbers</text>
+
+    <text x="818" y="102">on demand, into 6</text>
+    <text x="818" y="118">languages, item by</text>
+    <text x="818" y="134">item; citations are</text>
+    <text x="818" y="150">copied back by code</text>
+  </g>
+  <g font-size="11" font-style="italic" fill="#4b5472">
+    <text x="38"  y="206">→ letter type</text>
+    <text x="194" y="206">→ proposed facts</text>
+    <text x="350" y="206">→ verified / check</text>
+    <text x="506" y="206">→ up to 4 sources</text>
+    <text x="662" y="206">→ explanation</text>
+    <text x="818" y="206">→ same, translated</text>
+  </g>
+
+  <!-- degraded lane -->
+  <path d="M250 220 V254" stroke="#a83434" stroke-width="1.6" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <path d="M718 220 V254" stroke="#a83434" stroke-width="1.6" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <rect x="24" y="256" width="912" height="56" rx="12" fill="#f7e3e3" stroke="#a83434" stroke-width="1.2"/>
+  <text x="40" y="280" font-size="12.5" fill="#1b2540"><tspan font-weight="700" fill="#a83434">Degraded mode.</tspan> If the model fails or a cost budget is spent, a rule-based extractor and a template explanation take over.</text>
+  <text x="40" y="298" font-size="12.5" fill="#1b2540">Verification still runs, and the reader sees a warning. Every model call goes through one gateway with budgets, retries and fallbacks.</text>
+</svg>

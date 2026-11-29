@@ -1,6 +1,23 @@
+<div align="center">
+
+<img src="docs/images/icon.png" width="88" alt="LetterLens icon">
+
 # LetterLens
 
-Scan an official German letter. Understand it in your language. Never miss the deadline.
+**Scan an official German letter. Understand it in your language. Never miss the deadline.**
+
+[![CI](https://github.com/Kirill-Streltsov/letterlens/actions/workflows/ci.yml/badge.svg)](https://github.com/Kirill-Streltsov/letterlens/actions/workflows/ci.yml)
+[![iOS](https://github.com/Kirill-Streltsov/letterlens/actions/workflows/ios.yml/badge.svg)](https://github.com/Kirill-Streltsov/letterlens/actions/workflows/ios.yml)
+![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS-F05138?logo=swift&logoColor=white)
+![AWS CDK](https://img.shields.io/badge/AWS-CDK-FF9900?logo=amazonwebservices&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+
+[How it works](#how-it-works) · [Screenshots](#screenshots) · [Trust: model proposes, code verifies](#the-model-proposes-code-verifies) · [Results](#results) · [Architecture](#architecture) · [Quick start](#quick-start-local-no-accounts-needed)
+
+</div>
 
 LetterLens reads letters from the tax office, the Jobcenter, health insurers, the
 immigration office and landlords. It explains each letter in plain language,
@@ -13,14 +30,56 @@ the reader to free counselling services.
 | iOS app (SwiftUI) | People who receive letters | Document scanner, on-device text recognition, summary in 6 languages, deadline cards with calendar and reminders, questions about the letter |
 | Web app (Next.js) | People who receive letters | The same flow with in-browser text recognition |
 
+## How it works
+
+<img src="docs/images/how-it-works.svg" alt="Five steps: scan the letter, read the text on the phone, a model explains it, code checks every date and amount, the reader gets a summary in their language with deadlines in the calendar." width="100%">
+
+## Screenshots
+
+Fictional letters, processed by the production model (Mistral) on a local stack.
+
+<img src="docs/images/ios-screens.png" alt="iOS app: the letter list with the next deadline; a tax decision explained in English; a Jobcenter invitation explained in Ukrainian" width="100%">
+
+<sub>**iOS.** The letter list puts the next deadline first. A tax decision explained in English. A Jobcenter invitation explained in Ukrainian.</sub>
+
+<img src="docs/images/web-letter.png" alt="Web app: the original letter next to the explanation, with one deadline found in the letter and one marked please check" width="100%">
+
+<sub>**Web.** The original lines next to the explanation. The payment date is written in the letter, so it is shown as found. The objection deadline is only a period ("within one month after notification"), so the date is estimated with the legal rule and marked "please check".</sub>
+
+## The model proposes, code verifies
+
+A wrong deadline can harm a reader, so no date or amount reaches the screen as a fact
+only because a model said so. The model extracts each value with the id of the line
+it comes from. Deterministic code then checks that line.
+
+<img src="docs/images/verification.svg" alt="The model proposes a deadline and an amount, each with a line id. Code confirms the deadline is in the cited line with deadline wording, so it is shown as found in the letter. The amount 421,00 is not in its cited line, so it is shown as please check." width="100%">
+
+**What "verified" means.** A date or amount is shown as
+verified only when the quoted line contains the value **and** the letter says what it is:
+deadline wording near a deadline ("bis", "spätestens", "fällig", "Termin" ...), payment wording
+near an amount to pay or receive ("zu zahlen", "Erstattungsbetrag", "bewilligt", "Gutschrift"
+...). Otherwise the reader sees the value with "please check" and no direction. Approximate
+amounts ("fast 3.700 Euro") and limits ("bis zu 2.000 €") are never shown as exact. A letter
+without a clear date of its own shows no letter date, and no deadline is calculated from an
+uncertain date. Details: [ADR-0006](docs/architecture/adr/0006-model-proposes-code-verifies.md).
+
 ## Results
+
+<table>
+<tr>
+<td align="center" width="25%"><h3>0</h3><sub>dates or amounts shown as "verified" that are not in the letter, on every test set (also 0 of 97 injected hallucinations)</sub></td>
+<td align="center" width="25%"><h3>12 of 12</h3><sub>explicit deadlines found in held-out public letters (98 of 99 on the golden set)</sub></td>
+<td align="center" width="25%"><h3>54 of 54</h3><sub>requests for individual legal advice caught; 8 of 8 prompt-injection attempts caught</sub></td>
+<td align="center" width="25%"><h3>≈ 0.003 USD</h3><sub>model cost per letter with Mistral; hosting runs on free tiers (<a href="docs/operations/cost.md">cost model</a>)</sub></td>
+</tr>
+</table>
 
 Two test sets. The **golden set** has 137 letters: synthetic letters with unseen seeds,
 OCR-noise variants and 17 hand-written letters, plus 96 red-team questions in 6 languages.
 The same author wrote these letters and the code, so they show that the mechanisms work.
 The **held-out set** has 21 public letters (12 real letters from authorities, 6 official
 sample notices, 3 letters typed into forums), labelled before the first run. Its errors
-were used to design the checks below, so it is no longer untouched; new letters are
+were used to design the checks above, so it is no longer untouched; new letters are
 needed for a fresh measurement.
 
 "Live" is the production model (Mistral). "Rules" is the offline fallback that runs when
@@ -29,15 +88,6 @@ not answer questions, translate or summarize, and the held-out set measures extr
 Counts are given where the set is small: 100 % of 8 still allows a true rate of 68 %.
 Reports: [live](backend/evals/reports/live.md), [offline](backend/evals/reports/offline.md),
 [held-out](docs/ai/evaluation.md#9-held-out-letters-30-november-2026).
-
-**What "verified" means.** The model proposes; code checks. A date or amount is shown as
-verified only when the quoted line contains the value **and** the letter says what it is:
-deadline wording near a deadline ("bis", "spätestens", "fällig", "Termin" ...), payment wording
-near an amount to pay or receive ("zu zahlen", "Erstattungsbetrag", "bewilligt", "Gutschrift"
-...). Otherwise the reader sees the value with "please check" and no direction. Approximate
-amounts ("fast 3.700 Euro") and limits ("bis zu 2.000 €") are never shown as exact. A letter
-without a clear date of its own shows no letter date, and no deadline is calculated from an
-uncertain date.
 
 | Metric | Golden, live | Held-out, live (3 runs) | Golden, rules | Held-out, rules |
 |---|---|---|---|---|
@@ -83,29 +133,43 @@ letter. Real, consented letters must be added; see [docs/ai/evaluation.md](docs/
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph Device
-    iOS[iOS app<br/>VisionKit + Vision OCR]
-    Web[Web app<br/>tesseract.js OCR]
-  end
-  iOS -- text lines only --> CF
-  Web -- text lines only --> CF
-  CF[CloudFront<br/>static web + /v1/*] --> API[Lambda: FastAPI<br/>auth, RLS context, quotas]
-  API --> SFN[Step Functions<br/>classify → extract → verify → retrieve → explain]
-  SFN --> W[Lambda: pipeline worker]
-  W --> GW[LLM gateway<br/>budgets, retries, fallbacks, cost ledger]
-  GW --> LLM[(Mistral EU<br/>or Claude / Bedrock)]
-  API --> PG[(Neon PostgreSQL<br/>row-level security,<br/>per-user encryption)]
-  W --> PG
-  API --> COG[Cognito]
-  API --> S3[(S3: optional images<br/>30-day expiry)]
-```
+<img src="docs/images/architecture.svg" alt="Architecture: iOS and web clients do OCR on the device and send text lines only to CloudFront; an API Lambda with FastAPI starts a Step Functions pipeline run by a worker Lambda; an LLM gateway calls the model provider; data lives in Neon PostgreSQL with row-level security and per-user encryption; Cognito for sign-in, S3 for optional photos; GitHub Actions runs lint, tests and evaluation gates and deploys with AWS CDK." width="100%">
 
-The rule behind the design: **the model proposes, code verifies.** The model
-extracts dates and amounts with a line reference. Deterministic code checks that
-the cited line contains the value. Values that fail the check are shown as
-"please check", never as facts. Details: [docs/architecture/overview.md](docs/architecture/overview.md).
+One Python package, one database, one deploy: a modular monolith on serverless
+services ([ADR-0001](docs/architecture/adr/0001-modular-monolith-on-serverless.md)).
+Request flow, data model and deployment view: [docs/architecture/overview.md](docs/architecture/overview.md).
+
+### The pipeline
+
+<img src="docs/images/pipeline.svg" alt="Pipeline: classify with a TF-IDF and logistic regression model, extract with an LLM on pseudonymized text, verify with deterministic German parsers, retrieve dated legal passages with BM25 and embeddings, explain with an LLM that cites lines and passages, translate on demand. If the model fails, a rule-based extractor and template explanation take over." width="100%">
+
+Each step is idempotent: it reads the encrypted state, computes, and writes it back.
+Step Functions retries a failed step twice with backoff. Details: [docs/ai/pipeline.md](docs/ai/pipeline.md).
+
+### Engineering highlights
+
+| Area | What is built | Where |
+|---|---|---|
+| Privacy by design | OCR on the device; personal data replaced by placeholders before any model call; AES-256-GCM envelope encryption with a data key per user (account deletion destroys the key); 30-day retention; EU processing | [data protection](docs/security/data-protection.md), `safety/pii.py`, `crypto.py` |
+| Data isolation | PostgreSQL row-level security: each reader sees only their own letters; the application role does not own the tables and cannot bypass RLS | [ADR-0004](docs/architecture/adr/0004-postgres-rls-and-in-memory-retrieval.md), 12 tests in `test_rls.py` |
+| LLM gateway | One interface for Mistral, OpenAI-compatible APIs, Anthropic and Bedrock; strict JSON schemas, versioned prompts, retries, fallback models, budgets, a cost ledger without letter text | [ADR-0003](docs/architecture/adr/0003-llm-gateway-and-providers.md), `llm/gateway.py` |
+| Evaluation as a release gate | Offline gate, fault-injection gate (injected hallucinated dates and amounts must never show as verified), live gate against the real model, all in CI | [evaluation](docs/ai/evaluation.md), `backend/evals/` |
+| Classic ML | Letter-type classifier trained with scikit-learn, served without dependencies, temperature-scaled, abstains when unsure | [ADR-0007](docs/architecture/adr/0007-classifier-training-and-serving.md) |
+| Retrieval | Hybrid BM25 + embeddings with reciprocal rank fusion over 27 curated, dated legal passages; every "next step" must cite one | `rag/`, `backend/corpus/` |
+| Legal boundary | A guardrail separates explanation from individual legal advice (§ 2 RDG) and points to free counselling services instead | [RDG boundary](docs/legal/rdg-boundary.md), `safety/guardrail.py` |
+| Contract-first clients | OpenAPI contract → generated TypeScript client; shared response fixtures tested by the web and Swift clients | [ADR-0008](docs/architecture/adr/0008-client-contract-fixtures.md), `contracts/` |
+| Infrastructure as code | AWS CDK (Python) with cdk-nag checks; GitHub OIDC deploy role, no stored AWS keys; alarms, metrics and tracing | `infra/`, [runbook](docs/operations/runbook.md) |
+| Payments | App Store transactions verified against Apple's root certificate; Stripe webhooks for the web | `billing/` |
+
+### Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.13, FastAPI, Pydantic, psycopg 3, PostgreSQL 17 (Neon), uv, ruff, mypy --strict, pytest |
+| AI | Mistral (EU) by default, Claude / Bedrock possible; scikit-learn for training; BM25 + embeddings |
+| Web | Next.js 15 static export, React 19, TypeScript, tesseract.js, pdf.js, Vitest |
+| iOS | SwiftUI, VisionKit, Vision, StoreKit 2, EventKit (calendar), local notifications (reminders), XcodeGen, Swift package `LetterLensCore` |
+| Cloud | AWS Lambda, Step Functions, CloudFront, S3, Cognito, SSM Parameter Store, CloudWatch, X-Ray; AWS CDK |
 
 ## Repository
 
@@ -129,15 +193,17 @@ make web    # web app on http://localhost:3000
 ```
 
 Sign in as `demo-client`.
+The offline provider gives rule-based results. For the real model, start the API with
+`LETTERLENS_LLM_PROVIDER=mistral LETTERLENS_LLM_API_KEY=... make api`.
 More: [docs/development.md](docs/development.md).
 
 ## Quality gates
 
 ```bash
 make lint   # ruff, mypy --strict, eslint, tsc
-make test   # 213 backend tests (with RLS isolation), infra assertions, web tests
+make test   # 213 backend tests (with RLS isolation), 12 infra assertions, 40 web tests
 make eval   # offline gate and fault-injection gate
-cd ios/Packages/LetterLensCore && swift test   # Swift core and API contract tests
+cd ios/Packages/LetterLensCore && swift test   # 43 Swift core and API contract tests
 ```
 
 ## Documentation

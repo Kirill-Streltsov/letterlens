@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5472"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="498" rx="18" fill="#f4eee2" stroke="#d9cdb3" stroke-width="2"/>
+
+  <!-- zones -->
+  <rect x="20" y="40" width="204" height="392" rx="14" fill="#e6ecf8" fill-opacity="0.55" stroke="#2a4b98" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="246" y="40" width="460" height="392" rx="14" fill="#fcefdf" fill-opacity="0.6" stroke="#c8701a" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="728" y="40" width="212" height="392" rx="14" fill="#ebe2cf" fill-opacity="0.6" stroke="#8a8fa3" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <g font-size="11" font-weight="700" letter-spacing="1.2">
+    <text x="34" y="62" fill="#2a4b98">ON THE DEVICE</text>
+    <text x="260" y="62" fill="#c8701a">AWS · eu-central-1 · serverless</text>
+    <text x="742" y="62" fill="#4b5472">MANAGED SERVICES (EU)</text>
+  </g>
+
+  <!-- card helper style: white cards -->
+  <g fill="#fffdf8" stroke="#d9cdb3" stroke-width="1.5">
+    <!-- device -->
+    <rect x="34" y="76" width="176" height="104" rx="10"/>
+    <rect x="34" y="196" width="176" height="104" rx="10"/>
+    <!-- aws -->
+    <rect x="262" y="76" width="208" height="60" rx="10"/>
+    <rect x="486" y="76" width="204" height="60" rx="10"/>
+    <rect x="262" y="156" width="428" height="68" rx="10"/>
+    <rect x="262" y="244" width="428" height="70" rx="10"/>
+    <rect x="262" y="334" width="276" height="82" rx="10"/>
+    <rect x="554" y="334" width="136" height="82" rx="10"/>
+    <!-- external -->
+    <rect x="742" y="76" width="184" height="104" rx="10"/>
+    <rect x="742" y="196" width="184" height="104" rx="10"/>
+    <rect x="742" y="316" width="184" height="100" rx="10"/>
+  </g>
+
+  <!-- titles -->
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="15" font-weight="700" fill="#1b2540">
+    <text x="48" y="100">iOS app</text>
+    <text x="48" y="220">Web app</text>
+    <text x="276" y="100">CloudFront</text>
+    <text x="500" y="100">Cognito</text>
+    <text x="276" y="180">API · Lambda (FastAPI)</text>
+    <text x="276" y="268">Pipeline · Step Functions + worker Lambda</text>
+    <text x="276" y="358">LLM gateway</text>
+    <text x="568" y="358">S3</text>
+    <text x="756" y="100">Neon PostgreSQL 17</text>
+    <text x="756" y="220">Model provider</text>
+    <text x="756" y="340">Billing</text>
+  </g>
+  <!-- details -->
+  <g font-size="12" fill="#4b5472">
+    <text x="48" y="122">SwiftUI, VisionKit scanner</text>
+    <text x="48" y="140">Vision OCR on the device</text>
+    <text x="48" y="158">reminders, calendar</text>
+
+    <text x="48" y="242">Next.js static export</text>
+    <text x="48" y="260">tesseract.js OCR in the</text>
+    <text x="48" y="278">browser, typed API client</text>
+
+    <text x="276" y="122">static web + /v1/* to the API</text>
+    <text x="500" y="122">sign-in, JWT, own screens</text>
+
+    <text x="276" y="202">auth · RLS context per request · quotas · rate limits · idempotency</text>
+
+    <text x="276" y="378">budgets · retries · fallback models</text>
+    <text x="276" y="394">strict JSON schemas · versioned prompts</text>
+    <text x="276" y="410">cost ledger (tokens, price, no text)</text>
+
+    <text x="568" y="378">optional photos,</text>
+    <text x="568" y="394">uploaded via the</text>
+    <text x="568" y="410">API, 30-day expiry</text>
+
+    <text x="756" y="122">Frankfurt, row-level security</text>
+    <text x="756" y="140">AES-256-GCM, a data key per</text>
+    <text x="756" y="158">user, 30-day retention</text>
+
+    <text x="756" y="242">Mistral (EU) by default;</text>
+    <text x="756" y="260">Claude or Bedrock through</text>
+    <text x="756" y="278">the same interface</text>
+
+    <text x="756" y="362">App Store Server API</text>
+    <text x="756" y="380">(signed transactions)</text>
+    <text x="756" y="398">Stripe webhooks</text>
+  </g>
+
+  <!-- pipeline chips -->
+  <g font-size="11.5" font-weight="600" text-anchor="middle">
+    <rect x="276" y="282" width="68" height="22" rx="11" fill="#e6ecf8"/><text x="310" y="297" fill="#2a4b98">classify</text>
+    <rect x="352" y="282" width="62" height="22" rx="11" fill="#efe9f8"/><text x="383" y="297" fill="#6b4fa0">extract</text>
+    <rect x="422" y="282" width="56" height="22" rx="11" fill="#e3f1ea"/><text x="450" y="297" fill="#2f6b55">verify</text>
+    <rect x="486" y="282" width="64" height="22" rx="11" fill="#e6ecf8"/><text x="518" y="297" fill="#2a4b98">retrieve</text>
+    <rect x="558" y="282" width="60" height="22" rx="11" fill="#efe9f8"/><text x="588" y="297" fill="#6b4fa0">explain</text>
+    <rect x="626" y="282" width="56" height="22" rx="11" fill="#e3f1ea"/><text x="654" y="297" fill="#2f6b55">finalize</text>
+  </g>
+
+  <!-- arrows -->
+  <g stroke="#4b5472" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
+    <path d="M210 128 C236 128 240 106 260 106"/>
+    <path d="M210 248 C240 248 240 112 260 112"/>
+    <line x1="366" y1="136" x2="366" y2="154"/>
+    <line x1="588" y1="156" x2="588" y2="138"/>
+    <line x1="476" y1="224" x2="476" y2="242"/>
+    <line x1="400" y1="314" x2="400" y2="332"/>
+    <path d="M690 180 C716 180 716 128 740 128"/>
+    <path d="M690 270 C716 270 716 150 740 150"/>
+    <path d="M690 294 C716 294 716 250 740 250"/>
+  </g>
+  <rect x="216" y="160" width="40" height="34" rx="4" fill="#f4eee2"/>
+  <g font-size="10.5" font-style="italic" fill="#4b5472" text-anchor="middle">
+    <text x="236" y="172">text</text>
+    <text x="236" y="186">only</text>
+  </g>
+
+  <!-- CI/CD strip -->
+  <rect x="20" y="444" width="920" height="44" rx="12" fill="#1b2540"/>
+  <text x="38" y="471" font-size="12.5" fill="#fffdf8"><tspan font-weight="700">GitHub Actions</tspan>   ruff · mypy --strict · eslint · tsc  →  tests (RLS isolation, API, web, Swift)  →  eval gates (offline, fault injection, live)  →  AWS CDK deploy via OIDC</text>
+</svg>

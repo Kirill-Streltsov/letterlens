@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 412" width="960" height="412" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5472"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="410" rx="18" fill="#f4eee2" stroke="#d9cdb3" stroke-width="2"/>
+
+  <!-- column headings -->
+  <g font-size="11" font-weight="700" fill="#8a8fa3" letter-spacing="1.2">
+    <text x="28" y="38">1 · THE LETTER (OCR LINES)</text>
+    <text x="372" y="38">2 · THE MODEL PROPOSES</text>
+    <text x="666" y="38">3 · CODE VERIFIES</text>
+  </g>
+
+  <!-- the letter -->
+  <rect x="24" y="52" width="312" height="272" rx="12" fill="#fffdf8" stroke="#d9cdb3" stroke-width="1.5"/>
+  <rect x="88" y="173" width="236" height="22" rx="4" fill="#ffe27a"/>
+  <rect x="88" y="113" width="236" height="22" rx="4" fill="#fbeadb"/>
+  <g font-family="SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#8a8fa3">
+    <text x="38" y="88">p1-l12</text>
+    <text x="38" y="128">p1-l13</text>
+    <text x="38" y="166">p1-l14</text>
+    <text x="38" y="226">p1-l15</text>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="13.5" fill="#1b2540">
+    <text x="94" y="88">Abrechnung</text>
+    <text x="94" y="128">Verbleibende Nachzahlung: 412,00 €</text>
+    <text x="94" y="166">Bitte zahlen Sie den Betrag von</text>
+    <text x="94" y="188">412,00 € <tspan font-weight="700">bis spätestens 14.12.2026</tspan></text>
+    <text x="94" y="226">Bei verspäteter Zahlung entstehen</text>
+    <text x="94" y="248">Säumniszuschläge.</text>
+  </g>
+  <text x="38" y="300" font-size="11.5" fill="#4b5472">Every line has an id. Every fact must cite one.</text>
+
+  <!-- arrows letter -> claims -->
+  <g stroke="#4b5472" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M336 150 C350 150 352 112 366 112"/>
+    <path d="M336 150 C350 150 352 252 366 252"/>
+  </g>
+
+  <!-- claim A -->
+  <rect x="368" y="58" width="264" height="112" rx="12" fill="#efe9f8" stroke="#6b4fa0" stroke-width="1.5"/>
+  <g font-family="SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#1b2540" xml:space="preserve">
+    <text x="384" y="84"><tspan fill="#6b4fa0">kind</tspan>:  "deadline"</text>
+    <text x="384" y="104"><tspan fill="#6b4fa0">date</tspan>:  "2026-12-14"</text>
+    <text x="384" y="124"><tspan fill="#6b4fa0">label</tspan>: "payment due"</text>
+    <text x="384" y="144"><tspan fill="#6b4fa0">line</tspan>:  "p1-l14"</text>
+  </g>
+  <!-- claim B -->
+  <rect x="368" y="198" width="264" height="112" rx="12" fill="#efe9f8" stroke="#6b4fa0" stroke-width="1.5"/>
+  <g font-family="SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#1b2540" xml:space="preserve">
+    <text x="384" y="224"><tspan fill="#6b4fa0">kind</tspan>:  "amount"</text>
+    <text x="384" y="244"><tspan fill="#6b4fa0">value</tspan>: "421,00 €"</text>
+    <text x="384" y="264"><tspan fill="#6b4fa0">dir</tspan>:   "to pay"</text>
+    <text x="384" y="284"><tspan fill="#6b4fa0">line</tspan>:  "p1-l13"</text>
+  </g>
+  <text x="600" y="246" font-size="20" text-anchor="middle" fill="#a83434">⚠</text>
+  <text x="500" y="330" font-size="11.5" fill="#4b5472" text-anchor="middle">Strict JSON schema; names and IDs are pseudonymized first.</text>
+
+  <!-- arrows claims -> checks -->
+  <g stroke="#4b5472" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <line x1="632" y1="114" x2="658" y2="114"/>
+    <line x1="632" y1="254" x2="658" y2="254"/>
+  </g>
+
+  <!-- checks A -->
+  <rect x="660" y="58" width="276" height="112" rx="12" fill="#fffdf8" stroke="#2f6b55" stroke-width="1.5"/>
+  <g font-size="12.5" fill="#1b2540">
+    <text x="676" y="84"><tspan fill="#2f6b55" font-weight="700">✓</tspan>  14.12.2026 is in line p1-l14</text>
+    <text x="676" y="106"><tspan fill="#2f6b55" font-weight="700">✓</tspan>  deadline wording: "bis spätestens"</text>
+    <text x="676" y="128"><tspan fill="#2f6b55" font-weight="700">✓</tspan>  not before the letter date</text>
+  </g>
+  <rect x="676" y="138" width="134" height="22" rx="11" fill="#e3f1ea"/>
+  <text x="743" y="153" font-size="11.5" font-weight="700" fill="#2f6b55" text-anchor="middle">Found in the letter</text>
+
+  <!-- checks B -->
+  <rect x="660" y="198" width="276" height="112" rx="12" fill="#fffdf8" stroke="#b45a1f" stroke-width="1.5"/>
+  <g font-size="12.5" fill="#1b2540">
+    <text x="676" y="224"><tspan fill="#a83434" font-weight="700">✗</tspan>  421,00 is not in line p1-l13</text>
+    <text x="676" y="246" fill="#4b5472">→ shown as a value to check,</text>
+    <text x="676" y="268" fill="#4b5472">   never as a fact</text>
+  </g>
+  <rect x="676" y="278" width="96" height="22" rx="11" fill="#fbeadb"/>
+  <text x="724" y="293" font-size="11.5" font-weight="700" fill="#b45a1f" text-anchor="middle">Please check</text>
+
+  <!-- footer -->
+  <line x1="24" y1="350" x2="936" y2="350" stroke="#d9cdb3" stroke-width="1"/>
+  <text x="28" y="376" font-size="12.5" fill="#4b5472"><tspan font-weight="700" fill="#1b2540">Rules in code, not in the prompt:</tspan> approximate amounts ("fast 3.700 Euro") and limits ("bis zu 2.000 €") are never exact;</text>
+  <text x="28" y="396" font-size="12.5" fill="#4b5472">no deadline is calculated from an uncertain date; relative periods ("within one month") are estimated with the legal rules and marked.</text>
+</svg>
