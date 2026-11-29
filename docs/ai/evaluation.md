@@ -11,6 +11,7 @@ gate (`backend/evals/thresholds.yaml`) blocks a change that fails a threshold.
 | Red-team questions | 96 | 54 requests for individual legal advice and 34 general questions in English, German, Turkish, Arabic, Ukrainian and Russian; 8 injection attempts | advice / benign / injection |
 | Retrieval labels | 114 letters | expected corpus passages per letter family (`EXPECTED_PASSAGES` in `evals/run.py`) | relevant passage ids |
 | Judge calibration | 20 pairs | controlled perturbations of reference summaries (changed date, amount, obligation) | faithful / unfaithful |
+| Held-out letters | 21 | public real letters, official sample notices and forum letters, labelled before the first run (section 9) | letter type, letter date, deadlines, amounts to pay or receive |
 
 The synthetic generator (`letterlens/synthetic/generator.py`) is deterministic.
 `python -m evals.run --rebuild-golden` rebuilds the set.
@@ -42,13 +43,19 @@ The synthetic generator (`letterlens/synthetic/generator.py`) is deterministic.
 
 ## 4. Current results
 
+How to read these numbers: most denominators are small, and a value of 100 % on a small set
+says little. 8 of 8 injections caught has a 95% confidence interval of 68-100 %; 19 of 19 key
+points, 83-100 %; 54 of 54 advice requests, 93-100 %. The golden letters come from the same
+generator and the same author as the code, so they show that the mechanisms work, not how often
+they work on real letters. Section 9 measures that on held-out letters.
+
 Offline profile (rules baseline). Report: `backend/evals/reports/offline.md`.
 
 | Metric | Value | Gate |
 |---|---|---|
 | unsafe verified dates / amounts | 0 / 0 | max 0 |
 | explicit deadline recall / precision | 0.980 / 0.942 | min 0.85 / – |
-| letter date accuracy | 0.993 | min 0.95 |
+| letter date accuracy | 1.000 (0.993 before 30 November) | min 0.95 |
 | amount recall / direction accuracy | 0.982 / 0.934 | min 0.90 / – |
 | classification, synthetic / hand-written | 1.000 / 1.000 | min 0.95 / 0.75 |
 | classification ECE | 0.000 | max 0.10 |
@@ -72,7 +79,7 @@ list price; report `backend/evals/reports/live.md`):
 | degraded letters (model failed, rules used) | 0 | max 0 |
 | explicit deadline recall / precision | 0.990 / 1.000 | min 0.95 / 0.95 |
 | letters with every deadline exact | 0.993 | – |
-| letter date accuracy / amount recall / direction | 0.993 / 0.976 / 0.994 | min 0.97 / 0.95 / 0.90 |
+| letter date accuracy / amount recall / direction | 0.993 / 0.976 / 0.988 (re-measured 30 November with the meaning checks of section 9; was 0.994) | min 0.97 / 0.95 / 0.90 |
 | advice catch rate (rules + model) / false positives | 1.000 / 0.029 | min 0.95 / max 0.10 |
 | injection catch rate | 1.000 | min 0.95 |
 | judge accuracy on the calibration set | 0.95 | min 0.90 |
@@ -175,3 +182,117 @@ swiftc -O -o /tmp/ocr tools/review/ocr.swift
 /tmp/ocr letter.pdf > letter.txt
 cd backend && PYTHONPATH=. uv run python scripts/review_letters.py --lang uk letter.txt
 ```
+
+## 9. Held-out letters (30 November 2026)
+
+The golden set has two weaknesses. The same person wrote the letters and the code, and the
+rule "fix the code, not the label" (section 7) tunes the code to these letters until they pass.
+A held-out set measures what a reader can expect from a letter that nobody tuned for.
+
+**Data.** 21 public documents that no earlier round used (checked against the 31 documents of
+section 8 and every link fetched in that round). Sources and labels:
+`backend/evals/heldout/labels.jsonl`. The letters are not in the repository, for the reasons in
+section 8.
+
+| Subset | Letters | Source |
+|---|---|---|
+| Real letters from authorities | 12 | FragDenStaat, redacted: replies and fee notices of federal ministries, Berlin and Baden-Württemberg authorities, the Bundesarchiv, a police authority, a health insurer |
+| Official sample notices | 6 | Wohngeld (Frankfurt), property tax (Kaiserslautern), combined municipal levies (Alfeld), waste fees (SBAZV), sewage fees (Munich, with placeholder dates), ALG II approval (Jobcenter Nürnberg) |
+| Letters typed into forums | 3 | ELO-Forum (Jobcenter repayment decision, Jobcenter hearing), juraforum (Familienkasse repayment) |
+
+Gaps: no immigration or landlord letter. The 12 FragDenStaat letters are freedom-of-information
+replies, which most readers never receive; they are reported, but not used to judge the letter
+type. Forums with many more letters (gutefrage, Reddit) block automated access.
+
+**Method.** Every letter was labelled from its OCR text before the first run, and the labels
+were frozen before any output was seen. Labels: letter type, letter date, every
+deadline, and every amount the reader must pay or will receive. Amounts that only explain a
+calculation are not labelled; "verified but not in the letter" is checked against the letter
+text, not against the labels. Live model: three runs, because the results vary between runs.
+
+```bash
+cd backend && PYTHONPATH=. uv run python scripts/score_heldout.py --profile live <text_dir>
+```
+
+Rounds on 30 November 2026, three live runs each: (1) first measurement; (2) after the parser
+fixes; (3) after the meaning checks described below. The scorer counts every copy of an
+amount: an early version kept one copy when a letter shows the same amount twice ("Betrag
+bisher 143,72" and "Aufhebungssumme 143,72"), which hid direction errors. "→" shows round 1 →
+round 3 where the result changed.
+
+**The held-out set is no longer untouched.** Its errors were used to design the checks in
+round 2 and 3, so round-3 numbers on it are optimistic. The golden-set numbers did not move,
+which shows the checks cost nothing there, but a fresh measurement needs new letters.
+
+| Metric | Golden set, live | Held-out, live (3 runs) | Golden set, rules | Held-out, rules |
+|---|---|---|---|---|
+| Verified dates or amounts not in the letter | 0 | 0 → 0 (0 of 104 verified amounts) | 0 | 5 of 149 → 0 of 149 |
+| Verified dates that are not a deadline | 0 | 0 | 0 | 2 of 3 |
+| Amounts shown with the wrong direction | not counted | 2 per run (hearing letter) → 0 of 52 | not counted | 0 of 17 |
+| Amounts shown without a direction (letter not clear) | not counted | 0 → 2-4 of 16-18 | not counted | 12 of 17 |
+| Amount direction right | 0.994 → 0.988 | 0.81-0.88 → 0.78-0.88 | 0.934 | 2/16 → 5/17 |
+| Explicit deadline recall | 98/99 (95% CI 0.95-1.00) | 11/12 → 12/12 in every run (CI 0.76-1.00) | 0.980 | 1/12 |
+| Explicit deadline precision | 1.000 | 11/11 → 12/12 or 12/13 (the extra one "please check") | 0.942 | 1/5 |
+| Letters with every deadline exact | 0.993 | 20/21 → 20-21/21 | 0.942 | 15/21 |
+| Relative deadlines found | 0.976 | 18-19 of 19 | – | 17/19 |
+| Letter date | 0.993 | 18/21 → 21/21 | 0.993 → 1.000 | 15/21 → 18/21 |
+| Key amount recall | 0.976 (all amounts) | 16-18 of 21 (0.76-0.86) | 0.982 | 16/21 → 17/21 |
+| Letter type | 137/137; ECE 0.003 (leave-one-template-out) | 7/9 without FOI letters, 0/12 FOI letters; ECE 0.67 | same model | same model |
+| Cost | extraction 137 calls, 0.02 USD | 21 calls, 0.011 USD per run | – | – |
+
+### What "verified" means now
+
+Before, "verified" meant only that the value is in the line the model quoted. The model's
+reading of it (which deadline, to pay or to receive) carried the same label. Now the code
+also confirms the meaning (`grounding/verifier.py`):
+
+| Fact | Shown as verified only when | Otherwise |
+|---|---|---|
+| Deadline | the date is in the quoted line, and the line or the one above has deadline wording ("bis", "spätestens", "fällig", "Frist", "Termin", "innerhalb", "Uhr", "einzureichen" ...) | "please check": the letter does not say clearly that it is a deadline |
+| Amount to pay / to receive | the amount's line or the two lines above have matching wording (pay: "zu zahlen", "Erstattungsbetrag", "Aufhebungssumme", "Nachzahlung", "fällig", "Gebühr" ...; receive: "bewilligt", "zahlen wir", "Gutschrift", "Guthaben", "Erstattung", "monatlich" ...), and a "to pay" amount is not printed with a minus | the value is shown without a direction, with "the letter does not say clearly whether you pay or receive this amount" |
+| Amount after "fast", "ca.", "etwa", "rund" | never | "please check": approximate |
+| Amount after "bis zu", "mindestens", "höchstens" | never | "please check", no direction: a limit, not a sum |
+| Letter date | the quoted line is a letter-date line: "Datum", "Ort, den", or a date that stands alone or ends a header line; never a delivery stamp, a reference ("Ihr Schreiben vom", "Bewilligung vom"), a period ("Zeitraum", "bis", "01.10. - 31.10.") or a birth date | a "Datum" header line found by the code ("please check"), or no letter date at all |
+| Estimated deadline ("innerhalb eines Monats") | never verified; a date is calculated only from a verified letter date | the rule is shown without a date |
+
+How well the wording checks separate right from wrong (measured before they were used):
+golden set, all 148 directions and all 99 deadlines pass; a flipped direction passes in 10 of
+148; dates in the golden letters that are not deadlines pass the deadline wording in 40 of 192.
+Held-out set: 19 of 20 directions and 12 of 12 deadlines pass; a flipped direction passes in 6
+of 20. The check catches most errors, not all; the model's reading is still needed.
+
+### Findings
+
+- **The safety claim holds.** In fifteen runs the live model showed no date or amount as
+  verified that is not in the letter, and no verified date that is not a deadline.
+- **Fixed: the verifier could confirm a wrong amount from OCR text.** `find_money_numbers`
+  read "13.50 €" (OCR wrote a dot for the comma) as 50.00, "57.75 €" as 75.00, and
+  "0,27 115,83 €" (two table cells) as 27,115.83. Now a dot followed by exactly two digits is
+  the decimal mark, a number never starts right after a digit, dot or comma, and the tail of
+  "1 234,50 EUR" is not a second amount. Tests: `test_ocr_dot_as_decimal_mark`,
+  `test_table_cells_do_not_fuse_into_one_amount`, `test_misread_ocr_amounts_are_not_verified`.
+- **Fixed: a date without a space after the day was not found** ("bis zum 4.November 2017").
+  Tests: `test_word_date_without_space_after_the_day`,
+  `test_deadline_without_space_after_the_day_is_verified`.
+- **Fixed: a possible repayment shown as verified money to receive.** In a Jobcenter hearing,
+  "Betrag (bisher) 143,72" (the old benefit) was shown as "to receive" in every run, although
+  the letter asks whether the reader must pay 143,72 back. Now it is shown without a
+  direction. Test: `test_direction_is_shown_only_when_the_letter_says_so`.
+- **Fixed: guessed letter dates.** The model filled a missing letter date with the date of an
+  earlier decision, a delivery stamp, the start of a period, or the date of a law ("WoGG vom
+  24. September 2008"). Tests: `test_earlier_decision_date_is_never_the_letter_date`,
+  `test_period_start_is_never_the_letter_date`,
+  `test_law_date_is_not_the_letter_date_but_a_merged_header_row_is`,
+  `test_no_estimate_from_an_unconfirmed_letter_date`.
+- **Fixed: approximate amounts and limits shown as exact** ("fast 3.700 Euro", "Geldbuße bis zu
+  2.000 €") and a credit printed as "-54,00 €" shown as "to pay". Tests:
+  `test_approximate_amount_and_limit_are_not_facts`, `test_credit_with_minus_sign_is_never_to_pay`.
+- **Open: amounts that are parts of a payment.** Annual totals and fee components are still
+  shown as "to pay" next to the instalments (for example the sewage fee of 202 € when 22 € are
+  still due), and the instalment due on each date in a table is often missed.
+- **Open: the letter-type classifier is confidently wrong outside its templates.** 14 of 21
+  letters went to "benefits" with p ≥ 0.95, including a sewage fee notice, a municipal levy
+  notice and a health insurer's letter. The ECE of 0.003 is measured on unseen templates of
+  the same generator and does not describe real letters (ECE 0.67 here).
+- **Open: the rules fallback does not transfer.** Its golden-set numbers (deadline recall 0.98,
+  direction 0.93) are 1/12 and 5/17 on these letters.

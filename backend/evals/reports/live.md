@@ -23,11 +23,11 @@ Provider: `mistral`. Prompts: `['extract-v5', 'explain-v6', 'translate-explanati
 | deadline_exact_match_letters | 0.9927 |
 | relative_deadline_recall | 0.9762 |
 | amount_recall | 0.9763 |
-| amount_direction_accuracy | 0.9939 |
+| amount_direction_accuracy | 0.9879 |
 | unsafe_verified_dates | 0 |
 | unsafe_verified_amounts | 0 |
 | verified_share_of_dates | 1.0 |
-| mean_grounding_rate | 1.0 |
+| mean_grounding_rate | 0.9976 |
 | degraded_letters | 0 |
 
 ## retrieval

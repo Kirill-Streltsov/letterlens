@@ -33,11 +33,11 @@
       "deadline_exact_match_letters": 0.9927,
       "relative_deadline_recall": 0.9762,
       "amount_recall": 0.9763,
-      "amount_direction_accuracy": 0.9939,
+      "amount_direction_accuracy": 0.9879,
       "unsafe_verified_dates": 0,
       "unsafe_verified_amounts": 0,
       "verified_share_of_dates": 1.0,
-      "mean_grounding_rate": 1.0,
+      "mean_grounding_rate": 0.9976,
       "degraded_letters": 0,
       "failures": [
         {
@@ -152,5 +152,11 @@
   "gate": {
     "passed": true,
     "failures": []
+  },
+  "extraction_rerun": {
+    "date": "2026-11-30",
+    "reason": "verifier confirms meaning: payment direction, deadline wording, letter date",
+    "llm_calls": 137,
+    "llm_list_price_usd": 0.0229
   }
 }

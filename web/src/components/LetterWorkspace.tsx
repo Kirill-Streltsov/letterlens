@@ -153,6 +153,7 @@ export function LetterWorkspace({
                     {DIRECTION[a.direction]} ·{" "}
                     {a.status === "verified" ? "found in the letter" : <span style={{ color: "var(--check)" }}>please check</span>}
                   </div>
+                  {a.note && <p className="faint">{a.note}</p>}
                 </div>
                 <div className="value">{money(a.value, a.currency)}</div>
               </div>

@@ -7,6 +7,7 @@ from hypothesis import strategies as st
 from letterlens.grounding.german import (
     find_amounts,
     find_dates,
+    find_money_numbers,
     parse_decimal_value,
     parse_iso_date,
 )
@@ -68,3 +69,28 @@ def test_date_round_trip(d: date, style: int) -> None:
 )
 def test_amount_round_trip(value: Decimal, style: int) -> None:
     assert find_amounts(f"Betrag: {fmt_eur(value, style)}") == [value]
+
+
+def test_word_date_without_space_after_the_day() -> None:
+    # Typed Jobcenter letter (held-out set): "bis zum 4.November 2017"
+    assert find_dates("ist wie folgt bis zum 4.November 2017 zu zahlen") == [date(2017, 11, 4)]
+    assert find_dates("am 07.September 2016 erhalten") == [date(2016, 9, 7)]
+
+
+def test_ocr_dot_as_decimal_mark() -> None:
+    # Apple Vision on a waste fee notice printed the decimal comma as a dot.
+    assert find_amounts("5 Leerungen 2,70 € 13.50 €") == [Decimal("2.70"), Decimal("13.50")]
+    assert find_amounts("Summe 268.84 € 1.470.00 €") == [Decimal("268.84"), Decimal("1470.00")]
+    # Never the cents read as euros: before the fix, "13.50 €" gave 50.00.
+    assert Decimal("50.00") not in find_money_numbers("13.50 €")
+    assert find_amounts("1.234 €") == [Decimal("1234.00")]  # three digits: thousands separator
+
+
+def test_table_cells_do_not_fuse_into_one_amount() -> None:
+    # "0,27" (rate per m²) and "115,83 €" are two cells of a municipal levy notice.
+    assert find_money_numbers("Niederschlagswasserbeseitigung 0,27 115,83 €") == [
+        Decimal("115.83"),
+        Decimal("0.27"),
+    ]
+    # A space as thousands separator still works, and its tail is not a second amount.
+    assert find_money_numbers("total 1 234,50 EUR") == [Decimal("1234.50")]

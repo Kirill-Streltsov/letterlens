@@ -31,16 +31,22 @@ _MONTH_ALT = "|".join(sorted(MONTHS, key=len, reverse=True))
 
 # 15.12.2026 | 15.12.26 | 15. 12. 2026 | 5.1.2027
 _NUMERIC_DATE = re.compile(r"(?<!\d)(\d{1,2})\s?\.\s?(\d{1,2})\s?\.\s?(\d{4}|\d{2})(?!\d)")
-# 15. Dezember 2026 | 15 Dez. 2026
-_WORD_DATE = re.compile(rf"(?<!\d)(\d{{1,2}})\.?\s+({_MONTH_ALT})\.?\s+(\d{{4}})(?!\d)", re.IGNORECASE)
+# 15. Dezember 2026 | 15 Dez. 2026 | 4.November 2017 (no space after the day)
+_WORD_DATE = re.compile(rf"(?<!\d)(\d{{1,2}})(?:\.\s*|\s+)({_MONTH_ALT})\.?\s+(\d{{4}})(?!\d)", re.IGNORECASE)
 # 2026-12-15
 _ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
 
 # 1.234,56 € | 1234,56 EUR | EUR 1.234,56 | 12 € | 1 234,56 Euro
-_AMOUNT_NUMBER = r"\d{1,3}(?:[.\s  ]\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?"
+# OCR often prints the decimal comma as a dot: "13.50 €", "1.097.42 €". A dot followed by
+# exactly two digits cannot be a German thousands separator, so it is read as the decimal mark.
+_OCR_DOT_DECIMAL = r"\d{1,3}(?:\.\d{3})*\.\d{2}(?![\d,])"
+_AMOUNT_NUMBER = rf"{_OCR_DOT_DECIMAL}|\d{{1,3}}(?:[.\s  ]\d{{3}})+(?:,\d{{1,2}})?|\d+(?:,\d{{1,2}})?"
 _CURRENCY = r"(?:€|EUR|Euro)"
+# A number never starts right after a digit, dot or comma. Otherwise "13.50 €" would yield
+# 50.00, and two table cells "0,27 115,83 €" would fuse into 27 115,83.
 _AMOUNT = re.compile(
-    rf"(?:{_CURRENCY}\s?(?P<a>{_AMOUNT_NUMBER})(?:\s?€)?)|(?:(?P<b>{_AMOUNT_NUMBER})\s?{_CURRENCY})",
+    rf"(?:{_CURRENCY}\s?(?P<a>{_AMOUNT_NUMBER})(?:\s?€)?)"
+    rf"|(?:(?<![\d.,])(?P<b>{_AMOUNT_NUMBER})\s?{_CURRENCY})",
     re.IGNORECASE,
 )
 
@@ -88,7 +94,13 @@ def _append_date(found: list[tuple[int, date]], pos: int, y: int, m: int, d: int
 
 
 def parse_amount(raw: str) -> Decimal | None:
-    """Parse a German-formatted number such as ``1.234,56`` into a Decimal."""
+    """Parse a German-formatted number such as ``1.234,56`` into a Decimal.
+
+    An OCR form with a dot as the decimal mark (``13.50``, ``1.097.42``) is also accepted.
+    """
+    if "," not in raw and re.fullmatch(_OCR_DOT_DECIMAL, raw.strip()):
+        head, cents = raw.strip().rsplit(".", 1)
+        raw = f"{head},{cents}"
     cleaned = re.sub(r"[.\s  ]", "", raw).replace(",", ".")
     try:
         return Decimal(cleaned).quantize(Decimal("0.01"))
@@ -96,15 +108,20 @@ def parse_amount(raw: str) -> Decimal | None:
         return None
 
 
-def find_amounts(text: str) -> list[Decimal]:
-    """Return every money amount with a currency marker in ``text``."""
-    amounts: list[Decimal] = []
-    for match in _AMOUNT.finditer(normalize(text)):
-        raw = match.group("a") or match.group("b")
+def _amounts_with_spans(text: str) -> list[tuple[Decimal, tuple[int, int]]]:
+    found: list[tuple[Decimal, tuple[int, int]]] = []
+    for match in _AMOUNT.finditer(text):
+        group = "a" if match.group("a") else "b"
+        raw = match.group(group)
         value = parse_amount(raw) if raw else None
         if value is not None:
-            amounts.append(value)
-    return amounts
+            found.append((value, match.span(group)))
+    return found
+
+
+def find_amounts(text: str) -> list[Decimal]:
+    """Return every money amount with a currency marker in ``text``."""
+    return [value for value, _ in _amounts_with_spans(normalize(text))]
 
 
 def find_money_numbers(text: str) -> list[Decimal]:
@@ -113,8 +130,13 @@ def find_money_numbers(text: str) -> list[Decimal]:
     Tables in tax assessments put "EUR" only in the column head, so "52.112,00" stands alone.
     Two decimals after a comma are required, so dates, counts and percentages do not match.
     """
-    found = find_amounts(text)
-    for match in _BARE_MONEY.finditer(normalize(text)):
+    text = normalize(text)
+    with_spans = _amounts_with_spans(text)
+    found = [value for value, _ in with_spans]
+    for match in _BARE_MONEY.finditer(text):
+        # "1 234,50 EUR" is one amount; its tail "234,50" is not a second one.
+        if any(start < match.end() and match.start() < end for _, (start, end) in with_spans):
+            continue
         value = parse_amount(match.group(0))
         if value is not None:
             found.append(value)
@@ -137,3 +159,35 @@ def parse_iso_date(value: str | None) -> date | None:
     except ValueError:
         dates = find_dates(value)
         return dates[0] if dates else None
+
+
+# A word right before an amount that makes it inexact ("fast 3.700 Euro") or a limit rather than
+# a sum ("Geldbuße bis zu 2.000 €", "Kosten von mindestens 30,00 Euro").
+_APPROXIMATE = re.compile(r"\b(?:fast|ca\.?|circa|zirka|etwa|rund|ungefähr|knapp)\s*\(?\s*$", re.IGNORECASE)
+_LIMIT = re.compile(
+    r"\b(?:bis\s+zu|mindestens|höchstens|maximal|mehr\s+als|weniger\s+als)\s*\(?\s*$", re.IGNORECASE
+)
+
+
+def qualified_amounts(text: str) -> dict[Decimal, str]:
+    """Amounts in ``text`` that the letter gives only approximately or as a limit.
+
+    Returns ``{value: "approximate" | "limit"}``. An amount that also appears without such a word
+    is not returned: then the letter states it exactly somewhere in ``text``.
+    """
+    text = normalize(text)
+    qualified: dict[Decimal, str] = {}
+    exact: set[Decimal] = set()
+    for match in _AMOUNT.finditer(text):
+        raw = match.group("a") or match.group("b")
+        value = parse_amount(raw) if raw else None
+        if value is None:
+            continue
+        before = text[max(0, match.start() - 25) : match.start()]
+        if _LIMIT.search(before):
+            qualified[value] = "limit"
+        elif _APPROXIMATE.search(before):
+            qualified[value] = "approximate"
+        else:
+            exact.add(value)
+    return {v: kind for v, kind in qualified.items() if v not in exact}

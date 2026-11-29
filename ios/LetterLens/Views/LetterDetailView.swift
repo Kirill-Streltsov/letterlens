@@ -388,6 +388,7 @@ struct AmountsCard: View {
                             }
                         }
                         .font(.caption).foregroundStyle(amount.status == .verified ? Theme.ok : Theme.check)
+                        if let note = amount.note { Text(note).font(.caption).foregroundStyle(Theme.inkSoft) }
                     }
                     Spacer()
                     Text(formatMoney(amount.value, amount.currency))

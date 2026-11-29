@@ -17,7 +17,7 @@ Provider: `fake`. Prompts: `['extract-v5', 'explain-v6', 'translate-explanation-
 | Metric | Value |
 |---|---|
 | letters | 137 |
-| letter_date_accuracy | 0.9927 |
+| letter_date_accuracy | 1.0 |
 | explicit_deadline_recall | 0.9798 |
 | explicit_deadline_precision | 0.9417 |
 | deadline_exact_match_letters | 0.9416 |

@@ -59,6 +59,21 @@ describe("LetterWorkspace", () => {
     expect(screen.getByText(/simple rules/)).toBeInTheDocument();
   });
 
+  it("shows why an amount has no direction", () => {
+    const note = "The letter does not say clearly next to this amount whether you pay it or receive it.";
+    const withAmount = {
+      ...letter,
+      facts: {
+        ...letter.facts!,
+        amounts: [
+          { id: "a1", value: "143.72", currency: "EUR", direction: "info", status: "verified", description: "Betrag", line_ids: ["p1-l2"], note },
+        ],
+      },
+    } as unknown as LetterView;
+    render(<LetterWorkspace letter={withAmount} explanation={null} />);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
   it("highlights the source line of a summary sentence and renders RTL", () => {
     Element.prototype.scrollIntoView = () => undefined;
     const { container } = render(<LetterWorkspace letter={letter} explanation={explanation as never} />);
