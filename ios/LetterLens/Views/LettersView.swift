@@ -95,7 +95,7 @@ struct LettersView: View {
             letters = loaded
             // Photos of letters that are gone (expired, deleted elsewhere). The server lists at most
             // 100 letters, so a full list may not be all of them: then keep everything.
-            if let user = model.me?.id, loaded.count < 100 { PhotoStore.keepOnly(Set(loaded.map(\.id)), user: user) }
+            if let user = model.me?.id, loaded.count < 100 { PhotoStore.standard.keepOnly(Set(loaded.map(\.id)), user: user) }
         } catch {
             model.show(error); letters = letters ?? []
         }

@@ -190,3 +190,52 @@ def test_amounts_with_space_thousands_separator_are_recognized() -> None:
     ]:
         assert unsupported_numbers(text, allowed) == [], text
     assert unsupported_numbers("Вы получите 1 093,50 €.", allowed) == ["1093,50"]
+
+
+def test_failed_new_language_keeps_the_good_english_explanation() -> None:
+    """The model is down while a second language is asked for: the letter stays ready, the
+    English explanation the model wrote stays, and the new language is simply missing
+    (the apps tell the reader it could not be written)."""
+    provider = FakeProvider()
+    runner, store = make_runner(provider)
+    lid = submit(store)
+    runner.start(lid)
+    english = store.load_state(lid).explanations["en"]
+    provider.fail_tasks = {Task.TRANSLATE_EXPLANATION, Task.EXPLAIN}
+    runner.start(lid, EXPLAIN_ONLY, "de")
+    state = store.load_state(lid)
+    assert store.status[lid][0] is LetterStatus.READY
+    assert "de" not in state.explanations
+    assert state.explanations["en"] == english
+
+
+def test_failed_translation_with_working_model_writes_the_language_directly() -> None:
+    provider = FakeProvider()
+    runner, store = make_runner(provider)
+    lid = submit(store)
+    runner.start(lid)
+    provider.fail_tasks = {Task.TRANSLATE_EXPLANATION}
+    runner.start(lid, EXPLAIN_ONLY, "ru")
+    state = store.load_state(lid)
+    assert state.explanations["ru"].language == "ru"
+    assert state.explanations["ru"].summary
+
+
+def test_explain_only_does_not_rerun_extraction() -> None:
+    provider = FakeProvider()
+    runner, store = make_runner(provider)
+    lid = submit(store)
+    runner.start(lid)
+    facts = store.load_state(lid).facts
+    before = len(provider.calls)
+    runner.start(lid, EXPLAIN_ONLY, "tr")
+    new_tasks = {c.task for c in provider.calls[before:]}
+    assert Task.EXTRACT not in new_tasks
+    assert store.load_state(lid).facts == facts
+
+
+def test_unknown_language_in_a_run_falls_back_to_english() -> None:
+    runner, store = make_runner(FakeProvider())
+    lid = submit(store)
+    runner.start(lid, language="xx")
+    assert set(store.load_state(lid).explanations) == {"en"}

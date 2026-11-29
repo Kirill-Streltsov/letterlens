@@ -6,13 +6,9 @@ struct LetterDetailView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var letter: LetterView?
-    /// The language the screen asks the server for. Only `pick` (the reader) and `load` (following
-    /// the letter's own language) change it.
-    @State private var language = "en"
-    @State private var userPickedLanguage = false
-    /// Languages this screen asked the server to write. A run that ends without one of them means
-    /// the explanation could not be written in that language.
-    @State private var requested: Set<String> = []
+    /// Which language the screen asks for and what to do with each answer (see LanguageFlow).
+    @State private var flow = LanguageFlow(start: "en")
+    private var language: String { flow.language }
     /// Set to open the original letter; carries the lines to highlight. A sheet opened with
     /// `isPresented` can read a stale `highlighted`, so the lines travel with the request.
     @State private var original: OriginalRequest?
@@ -64,14 +60,14 @@ struct LetterDetailView: View {
         }
         .sheet(item: $original) { request in
             OriginalSheet(lines: letter?.lines ?? [], highlighted: request.highlighted,
-                          photos: model.me.map { PhotoStore.pages(user: $0.id, letter: letterId) } ?? [])
+                          photos: model.me.map { PhotoStore.standard.pages(user: $0.id, letter: letterId) } ?? [])
         }
         .confirmationDialog("Delete this letter and its results?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 Task {
                     do {
                         try await model.api.deleteLetter(id: letterId)
-                        if let user = model.me?.id { PhotoStore.delete(user: user, letter: letterId) }
+                        if let user = model.me?.id { PhotoStore.standard.delete(user: user, letter: letterId) }
                         dismiss()
                     } catch {
                         model.show(error)
@@ -82,7 +78,7 @@ struct LetterDetailView: View {
         .toast($toast)
         .task {
             // Only a start value: the reader has not picked anything yet.
-            if letter == nil { language = model.me?.preferredLanguage ?? "en" }
+            if letter == nil { flow = LanguageFlow(start: model.me?.preferredLanguage ?? "en") }
             await load()
         }
         .environment(\.locale, L10n.locale(screenLanguage))
@@ -145,9 +141,7 @@ struct LetterDetailView: View {
 
     /// The reader picked a language in the menu.
     private func pick(_ code: String) {
-        guard code != language else { return }
-        userPickedLanguage = true
-        language = code
+        guard flow.pick(code) else { return }
         Task { await load() }
     }
 
@@ -160,28 +154,20 @@ struct LetterDetailView: View {
             model.show(error)
             return
         }
-        // The reader picked another language while this request was on its way: a newer load shows it.
-        guard asked == language else { return }
+        let step = flow.received(loaded, asked: asked)
+        if step == .ignore { return }
         withAnimation(Motion.spring) { letter = loaded }
-        // Until the reader picks a language, follow the one chosen when the letter was added. The
-        // pipeline writes English first and translates after that, so the explanation that exists
-        // now can be a different language from the one that is on its way.
-        if !userPickedLanguage, loaded.language != asked {
-            language = loaded.language
+        switch step {
+        case .follow:
             await load()
-            return
-        }
-        guard userPickedLanguage, loaded.status == .ready, !loaded.explanationLanguages.contains(asked) else { return }
-        if requested.contains(asked) {
-            // The run for this language ended without it: go back to the explanation on screen.
-            requested.remove(asked)
-            let shown = loaded.explanation?.language ?? loaded.language
-            language = shown
+        case .request(let code):
+            await requestExplanation(code)
+        case .unavailable(let missing, let shown):
             toast = Toast(text: L10n.format("The explanation could not be written in %@. Please try again later.",
-                                            L10n.code(shown), model.languageName(asked)),
+                                            L10n.code(shown), model.languageName(missing)),
                           icon: "exclamationmark.triangle.fill", isError: true)
-        } else {
-            await requestExplanation(asked)
+        case .ignore, .show:
+            break
         }
     }
 
@@ -190,7 +176,7 @@ struct LetterDetailView: View {
     private func requestExplanation(_ code: String) async {
         do {
             try await model.api.requestExplanation(id: letterId, language: code)
-            requested.insert(code)
+            flow.requestSent(code)
         } catch let error as APIError where error.status == 409 {
             // Busy with another run: keep polling, the next ready load asks again.
         } catch {
@@ -722,15 +708,13 @@ struct PhotoPages: View {
             .overlay {
                 GeometryReader { geo in
                     ForEach(hits) { line in
-                        let box = line.bbox!
-                        let pad = 0.004 * geo.size.width
-                        let width = box.w * geo.size.width + 2 * pad, height = box.h * geo.size.height + 2 * pad
+                        let rect = line.bbox!.rect(in: geo.size)
                         RoundedRectangle(cornerRadius: 3)
                             .fill(Theme.marker)
                             .blendMode(.multiply)
-                            .frame(width: width, height: height)
+                            .frame(width: rect.width, height: rect.height)
                             .scaleEffect(x: marked ? 1 : 0.001, anchor: .leading)
-                            .position(x: box.x * geo.size.width - pad + width / 2, y: box.y * geo.size.height - pad + height / 2)
+                            .position(x: rect.midX, y: rect.midY)
                             .id(line.id)
                     }
                 }

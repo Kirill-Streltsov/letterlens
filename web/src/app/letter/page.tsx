@@ -7,6 +7,7 @@ import { LetterWorkspace } from "@/components/LetterWorkspace";
 import { AppPage } from "@/components/Shell";
 import {
   api,
+  ApiError,
   type Language,
   type LetterView,
   type Me,
@@ -68,17 +69,25 @@ function Letter({ me }: { me: Me }) {
   const [language, setLanguage] = useState(me.preferred_language);
   // Until the reader picks a language, show the language of the explanation that exists.
   const userPicked = useRef(false);
+  // The language asked for last. A reply for an older pick can arrive after a newer one and is dropped.
+  const wanted = useRef(language);
   const [letter, setLetter] = useState<LetterView | null>(null);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    const asked = language;
     api
-      .letter(id, language)
+      .letter(id, asked)
       .then((loaded) => {
+        if (wanted.current !== asked) return;
         setLetter(loaded);
         const shown = loaded.explanation?.language;
-        if (!userPicked.current && shown && shown !== language) setLanguage(shown);
+        if (!userPicked.current && shown && shown !== asked) {
+          wanted.current = shown;
+          setLanguage(shown);
+        }
       })
       .catch((e: Error) => setError(e.message));
   }, [id, language]);
@@ -99,9 +108,18 @@ function Letter({ me }: { me: Me }) {
 
   const switchLanguage = (code: string) => {
     userPicked.current = true;
+    wanted.current = code;
     setLanguage(code);
+    setProblem(null);
     if (!letter.explanation_languages.includes(code)) {
-      api.explain(letter.id, code).then(() => setLetter({ ...letter, status: "processing" }));
+      api
+        .explain(letter.id, code)
+        .then(() => setLetter({ ...letter, status: "processing" }))
+        .catch((e: Error) => {
+          // 409: another language is being written. Wait for it; then "Explain in …" asks again.
+          if (e instanceof ApiError && e.code === "not_ready") setLetter({ ...letter, status: "processing" });
+          else setProblem(e.message);
+        });
     }
   };
 
@@ -126,6 +144,11 @@ function Letter({ me }: { me: Me }) {
         </select>
         {processing && <span className="pill check" aria-live="polite">Reading the letter…</span>}
         {letter.status === "failed" && <span className="pill urgent">Processing failed</span>}
+        {problem && (
+          <span className="pill urgent" role="alert">
+            {problem}
+          </span>
+        )}
         {missing && (
           <button className="btn small" onClick={() => switchLanguage(language)}>
             Explain in {languageName}

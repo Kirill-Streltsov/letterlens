@@ -1,10 +1,8 @@
 import EventKit
 import Foundation
-import ImageIO
 import LetterLensCore
 import StoreKit
 import SwiftUI
-import UniformTypeIdentifiers
 import UserNotifications
 import Vision
 import VisionKit
@@ -76,97 +74,6 @@ struct DocumentScanner: UIViewControllerRepresentable {
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) {
             parent.onCancel()
         }
-    }
-}
-
-// MARK: - Letter photos, kept on this iPhone only
-
-/// The scanned pages of a letter, kept only on this iPhone: never uploaded, left out of iCloud
-/// backups, and unreadable while the iPhone is locked. One folder per account and letter, one file
-/// per page, numbered like the OCR lines' `page`, so line boxes can be drawn on the right page.
-/// A letter's photos are deleted with the letter, and when the server no longer lists it (expired).
-enum PhotoStore {
-    /// Long side of a stored page. Enough to read small print when zoomed in; about 200–400 KB per page.
-    static let maxSide = 2000
-    static let quality = 0.6
-
-    private static var root: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appending(path: "LetterPhotos", directoryHint: .isDirectory)
-    }
-
-    private static func folder(user: String, letter: String) -> URL {
-        root.appending(path: user, directoryHint: .isDirectory).appending(path: letter, directoryHint: .isDirectory)
-    }
-
-    /// Saves the pages in the order they were read. Runs off the main thread: encoding takes a moment.
-    static func save(_ images: [CGImage], user: String, letter: String) async throws {
-        try await Task.detached(priority: .utility) {
-            let fm = FileManager.default
-            var rootURL = root
-            try fm.createDirectory(at: rootURL, withIntermediateDirectories: true)
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try rootURL.setResourceValues(values)
-            let dir = folder(user: user, letter: letter)
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-            for (index, image) in images.enumerated() {
-                let (data, ext) = try encode(downscaled(image))
-                try data.write(to: dir.appending(path: "page-\(index + 1).\(ext)"),
-                               options: [.atomic, .completeFileProtection])
-            }
-        }.value
-    }
-
-    /// The stored pages, page 1 first; empty when the letter was pasted, added elsewhere or before photos were kept.
-    static func pages(user: String, letter: String) -> [URL] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder(user: user, letter: letter),
-                                                                   includingPropertiesForKeys: nil)) ?? []
-        return files
-            .compactMap { url -> (Int, URL)? in
-                let name = url.deletingPathExtension().lastPathComponent
-                guard name.hasPrefix("page-"), let n = Int(name.dropFirst(5)) else { return nil }
-                return (n, url)
-            }
-            .sorted { $0.0 < $1.0 }
-            .map(\.1)
-    }
-
-    static func delete(user: String, letter: String) {
-        try? FileManager.default.removeItem(at: folder(user: user, letter: letter))
-    }
-
-    /// Removes the photos of this account's letters that are no longer on the server.
-    static func keepOnly(_ letters: Set<String>, user: String) {
-        let dir = root.appending(path: user, directoryHint: .isDirectory)
-        let stored = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-        for url in stored where !letters.contains(url.lastPathComponent) {
-            try? FileManager.default.removeItem(at: url)
-        }
-    }
-
-    private static func downscaled(_ image: CGImage) -> CGImage {
-        let longest = max(image.width, image.height)
-        guard longest > maxSide else { return image }
-        let scale = Double(maxSide) / Double(longest)
-        let width = Int(Double(image.width) * scale), height = Int(Double(image.height) * scale)
-        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image }
-        context.interpolationQuality = .high
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        return context.makeImage() ?? image
-    }
-
-    /// HEIC where the device can write it (half the size of JPEG), else JPEG.
-    private static func encode(_ image: CGImage) throws -> (Data, String) {
-        for (type, ext) in [(UTType.heic, "heic"), (UTType.jpeg, "jpg")] {
-            let data = NSMutableData()
-            guard let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else { continue }
-            CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
-            if CGImageDestinationFinalize(destination) { return (data as Data, ext) }
-        }
-        throw CocoaError(.fileWriteUnknown)
     }
 }
 

@@ -11,11 +11,14 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.test_appstore import NOW, TX, Chain
 
 from letterlens.api.app import create_app
+from letterlens.billing import appstore
 from letterlens.config import Settings
 from letterlens.db import DbContext
 from letterlens.db import repo as R
+from letterlens.domain import LetterStatus
 from letterlens.synthetic import generate_corpus, to_document
 
 pytestmark = pytest.mark.db
@@ -137,7 +140,7 @@ def test_second_language(client: TestClient) -> None:
 
 
 def test_employer_invite_grants_plus(client: TestClient) -> None:
-    services = client.app.state.services  # type: ignore[attr-defined]
+    services = _services(client)
     with services.container.db.session(DbContext.as_system()) as conn:
         tenant = R.create_tenant(conn, f"Employer {uuid.uuid4().hex[:4]}", seats=5)
         code = "ABCD-EFGH-" + uuid.uuid4().hex[:4].upper()
@@ -226,3 +229,208 @@ def test_origin_guard(database_urls: tuple[str, str]) -> None:
         assert c.get("/health").status_code == 403
         assert c.get("/health", headers={"X-Origin-Verify": "wrong"}).status_code == 403
         assert c.get("/health", headers={"X-Origin-Verify": "s3cret"}).status_code == 200
+
+
+# --- languages, retention, images, profile, App Store -------------------------------------------
+
+
+def _services(client: TestClient):  # type: ignore[no-untyped-def]
+    return client.app.state.services  # type: ignore[attr-defined]
+
+
+def _make_plus(client: TestClient, headers: dict[str, str]) -> None:
+    services = _services(client)
+    sub = "dev:" + headers["X-Dev-User"]
+    with services.container.db.session(DbContext.as_system()) as conn:
+        R.update_user(
+            conn,
+            str(R.resolve_user(conn, sub)["id"]),
+            plan="plus",
+            plan_source="stripe",
+            plan_expires_at=None,
+        )
+    services.principals.invalidate(sub)
+
+
+def test_view_falls_back_to_the_letter_language_then_any(client: TestClient) -> None:
+    h = user()
+    r = client.post("/v1/letters", json=letter_body(language="ru"), headers=h)
+    lid = r.json()["id"]
+    view = client.get(f"/v1/letters/{lid}?lang=tr", headers=h).json()
+    assert view["language"] == "ru"
+    assert view["explanation"]["language"] == "ru"  # tr does not exist: the letter's own language
+    assert set(view["explanation_languages"]) == {"en", "ru"}
+    assert client.get(f"/v1/letters/{lid}?lang=en", headers=h).json()["explanation"]["language"] == "en"
+
+
+def test_explanation_request_rules(client: TestClient) -> None:
+    h = user()
+    lid = create(client, h)
+    url = f"/v1/letters/{lid}/explanations"
+    assert client.post(url, json={"language": "xx"}, headers=h).status_code == 400
+    assert client.post(url, json={"language": "en"}, headers=h).json() == {"started": False}
+    assert client.post(url, json={"language": "tr"}, headers=user()).status_code == 404
+    with _services(client).container.db.session(DbContext.as_system()) as conn:
+        R.set_letter_status(conn, lid, LetterStatus.PROCESSING, None)
+    busy = client.post(url, json={"language": "tr"}, headers=h)
+    assert busy.status_code == 409 and busy.json()["code"] == "not_ready"
+
+
+def test_retention_needs_plus_beyond_30_days(client: TestClient) -> None:
+    h = user()
+    lid = create(client, h)
+    url = f"/v1/letters/{lid}"
+    assert client.patch(url, json={"retention_days": 30}, headers=h).status_code == 204
+    r = client.patch(url, json={"retention_days": 90}, headers=h)
+    assert r.status_code == 402 and r.json()["code"] == "plus_required"
+    assert client.patch(url, json={"retention_days": 366}, headers=h).status_code == 422
+    assert client.patch(url, json={"retention_days": 30}, headers=user()).status_code == 404
+    _make_plus(client, h)
+    assert client.patch(url, json={"retention_days": 365}, headers=h).status_code == 204
+
+
+class _FakeStorage:
+    enabled = True
+
+    def __init__(self) -> None:
+        self.deleted: list[str] = []
+
+    def upload_targets(self, owner_id: str, letter_id: str, count: int) -> list[dict[str, object]]:
+        return [
+            {"key": f"letters/{owner_id}/{letter_id}/{n}.jpg", "url": "https://s3", "fields": {}}
+            for n in range(1, count + 1)
+        ]
+
+    def download_url(self, key: str) -> str:
+        return f"https://s3/{key}"
+
+    def delete(self, keys: list[str]) -> None:
+        self.deleted.extend(keys)
+
+
+def test_images_need_consent_and_are_deleted_with_the_letter(client: TestClient) -> None:
+    h = user()
+    lid = create(client, h)
+    url = f"/v1/letters/{lid}/images"
+    assert client.post(url, json={"count": 1, "consent": True}, headers=h).status_code == 501  # off
+    container = _services(client).container
+    storage = _FakeStorage()
+    container.storage = storage
+    assert client.post(url, json={"count": 2}, headers=h).status_code == 422  # no consent
+    assert client.post(url, json={"count": 7, "consent": True}, headers=h).status_code == 422
+    assert client.post(url, json={"count": 1, "consent": True}, headers=user()).status_code == 404
+    r = client.post(url, json={"count": 2, "consent": True}, headers=h)
+    keys = [t["key"] for t in r.json()["targets"]]
+    assert len(keys) == 2 and all(f"/{lid}/" in k for k in keys)
+    view = client.get(f"/v1/letters/{lid}", headers=h).json()
+    assert view["image_urls"] == [f"https://s3/{k}" for k in keys]
+    assert client.get("/v1/letters", headers=h).status_code == 200  # the list never signs image URLs
+    assert client.delete(f"/v1/letters/{lid}", headers=h).status_code == 204
+    assert storage.deleted == keys
+
+
+def test_preferred_language(client: TestClient) -> None:
+    h = user()
+    assert client.patch("/v1/me", json={"preferred_language": "xx"}, headers=h).status_code == 400
+    assert client.patch("/v1/me", json={"preferred_language": "uk"}, headers=h).status_code == 204
+    assert client.get("/v1/me", headers=h).json()["preferred_language"] == "uk"
+
+
+def test_appstore_purchase_belongs_to_the_buyer(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+
+    chain = Chain()
+    real = appstore.verify_signed_payload
+    monkeypatch.setattr(
+        "letterlens.billing.service.verify_signed_payload",
+        lambda token: real(token, root_der=chain.root_der(), now=NOW),
+    )
+    h = user()
+    me = client.get("/v1/me", headers=h).json()
+    url = "/v1/billing/appstore/transactions"
+    foreign = chain.sign({**TX, "appAccountToken": str(uuid.uuid4())})
+    assert client.post(url, json={"signed_transaction": foreign}, headers=h).status_code == 403
+    assert client.get("/v1/me", headers=h).json()["plan"] == "free"
+    own = chain.sign({**TX, "appAccountToken": me["id"]})
+    r = client.post(url, json={"signed_transaction": own}, headers=h)
+    assert r.status_code == 200 and r.json()["plan"] == "plus"
+    assert client.get("/v1/me", headers=h).json()["plan"] == "plus"
+    other_root = Chain().sign({**TX, "appAccountToken": me["id"]})
+    assert client.post(url, json={"signed_transaction": other_root}, headers=h).status_code == 400
+
+
+def test_appstore_notification_applies_once(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+
+    chain = Chain()
+    real = appstore.verify_signed_payload
+    monkeypatch.setattr(
+        "letterlens.billing.service.verify_signed_payload",
+        lambda token: real(token, root_der=chain.root_der(), now=NOW),
+    )
+    h = user()
+    me = client.get("/v1/me", headers=h).json()
+    services = _services(client)
+    expired = {**TX, "appAccountToken": me["id"], "expiresDate": int(NOW.timestamp() * 1000) - 1000}
+    note = {
+        "notificationType": "EXPIRED",
+        "notificationUUID": str(uuid.uuid4()),
+        "data": {"signedTransactionInfo": chain.sign(expired)},
+    }
+    _make_plus(client, h)
+    url = "/v1/billing/appstore/notifications"
+    assert client.post(url, json={"signedPayload": chain.sign(note)}).status_code == 204
+    services.principals.invalidate("dev:" + h["X-Dev-User"])
+    assert client.get("/v1/me", headers=h).json()["plan"] == "free"
+    _make_plus(client, h)  # the same notification again changes nothing
+    assert client.post(url, json={"signedPayload": chain.sign(note)}).status_code == 204
+    services.principals.invalidate("dev:" + h["X-Dev-User"])
+    assert client.get("/v1/me", headers=h).json()["plan"] == "plus"
+    assert client.post(url, json={"signedPayload": Chain().sign(note)}).status_code == 400
+
+
+def test_checkout_rules(client: TestClient) -> None:
+    h = user()
+    r = client.post("/v1/billing/checkout", json={"product": "plus"}, headers=h)
+    assert r.status_code == 501 and r.json()["code"] == "billing_disabled"
+    r = client.post(
+        "/v1/billing/checkout",
+        json={"product": "seats", "tenant_id": str(uuid.uuid4()), "quantity": 3},
+        headers=h,
+    )
+    assert r.status_code == 403  # only the service's admins buy seats
+
+
+def test_stripe_subscription_end_downgrades_and_seats_follow_quantity(client: TestClient) -> None:
+    h = user()
+    me = client.get("/v1/me", headers=h).json()
+    services = _services(client)
+    with services.container.db.session(DbContext.as_system()) as conn:
+        tenant = R.create_tenant(conn, f"S {uuid.uuid4().hex[:4]}")
+
+    def send(event_type: str, obj: dict[str, object]) -> None:
+        payload = json.dumps(
+            {"id": f"evt_{uuid.uuid4().hex}", "object": "event", "type": event_type, "data": {"object": obj}}
+        ).encode()
+        ts = int(time.time())
+        sig = hmac.new(WEBHOOK_SECRET.encode(), f"{ts}.".encode() + payload, hashlib.sha256).hexdigest()
+        r = client.post(
+            "/v1/billing/stripe/webhook", content=payload, headers={"Stripe-Signature": f"t={ts},v1={sig}"}
+        )
+        assert r.status_code == 204, r.text
+
+    _make_plus(client, h)
+    send(
+        "customer.subscription.deleted",
+        {"status": "canceled", "customer": "cus_1", "metadata": {"kind": "plus", "user_id": me["id"]}},
+    )
+    services.principals.invalidate("dev:" + h["X-Dev-User"])
+    assert client.get("/v1/me", headers=h).json()["plan"] == "free"
+    seats = {"kind": "seats", "tenant_id": tenant}
+    send(
+        "customer.subscription.updated",
+        {"status": "active", "customer": "cus_2", "metadata": seats, "items": {"data": [{"quantity": 4}]}},
+    )
+    with services.container.db.session(DbContext.as_system()) as conn:
+        assert conn.execute("SELECT seats FROM tenants WHERE id = %s", (tenant,)).fetchone()["seats"] == 4
+    send("customer.subscription.deleted", {"status": "canceled", "customer": "cus_2", "metadata": seats})
+    with services.container.db.session(DbContext.as_system()) as conn:
+        assert conn.execute("SELECT seats FROM tenants WHERE id = %s", (tenant,)).fetchone()["seats"] == 0

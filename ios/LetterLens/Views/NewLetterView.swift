@@ -261,7 +261,10 @@ struct NewLetterView: View {
             let created = try await model.api.createLetter(doc, language: language, idempotencyKey: idempotencyKey)
             if document != nil, !pages.isEmpty, let user = model.me?.id {
                 // The letter is on the server either way; without the photo the text view still works.
-                try? await PhotoStore.save(pages, user: user, letter: created.id)
+                let pages = pages, id = created.id
+                try? await Task.detached(priority: .utility) {
+                    try PhotoStore.standard.save(pages, user: user, letter: id)
+                }.value
             }
             await model.loadProfile()
             dismiss()

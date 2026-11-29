@@ -399,6 +399,10 @@ def _explain_direct(state: PipelineState, deps: PipelineDeps, language: str) -> 
         )
     except LLMError as exc:
         log.warning("explain degraded", extra={"letter_id": state.letter_id, "error": type(exc).__name__})
+        if CANONICAL_LANGUAGE in state.explanations:
+            # A run for another language: the English template would replace the explanation the
+            # model already wrote. Keep that one; the requested language stays missing.
+            return state
         draft = ExplanationDraft.model_validate(
             FakeProvider._explain(
                 {"facts": facts_json, "passages": passages_ctx, "letter_type": letter_type.value}
