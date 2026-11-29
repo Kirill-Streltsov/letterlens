@@ -104,7 +104,7 @@ enum ReminderService {
         guard try await center.requestAuthorization(options: [.alert, .sound]) else { return nil }
         guard let when = Deadlines.reminderDate(for: iso) else { return nil }
         let content = UNMutableNotificationContent()
-        content.title = "Deadline soon"
+        content.title = L10n.string("Deadline soon", L10n.stored)
         content.body = title
         content.sound = .default
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: when)

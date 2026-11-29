@@ -101,9 +101,11 @@ extension View {
     func rise(index: Int, base: Double = 0) -> some View { rise(base + Double(min(index, 8)) * 0.06) }
 }
 
-func formatDate(_ iso: String?) -> String {
-    guard let iso, let date = Deadlines.date(fromISO: iso) else { return "Date unknown" }
-    return date.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).year())
+func formatDate(_ iso: String?, locale: Locale) -> String {
+    guard let iso, let date = Deadlines.date(fromISO: iso) else {
+        return L10n.string("Date unknown", L10n.language(of: locale))
+    }
+    return date.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).year().locale(locale))
 }
 
 func formatMoney(_ value: String, _ currency: String) -> String {

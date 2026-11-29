@@ -15,6 +15,9 @@ struct LetterDetailView: View {
     @State private var confirmDelete = false
     @State private var toast: Toast?
 
+    /// The screen speaks the language of the explanation it shows, so "Deadlines" matches the text below it.
+    private var screenLanguage: String { L10n.code(letter?.explanation?.language ?? language) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -38,13 +41,15 @@ struct LetterDetailView: View {
             .animation(Motion.spring, value: letter?.status)
         }
         .paperBackground()
-        .navigationTitle(LetterTypes.names[letter?.classification?.letterType ?? "other"] ?? "Letter")
+        // A plain string: the navigation bar resolves catalog keys with the app's locale, not this screen's.
+        .navigationTitle(L10n.string(LetterTypes.names[letter?.classification?.letterType ?? "other"] ?? "Letter",
+                                     screenLanguage))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Picker(selection: $language) {
-                        ForEach(model.languages) { Text($0.nativeName).tag($0.code) }
+                        ForEach(model.languages) { Text(verbatim: $0.nativeName).tag($0.code) }
                     } label: { Label("Language", systemImage: "globe") }
                     .pickerStyle(.menu)
                     Button { highlighted = []; showOriginal = true } label: { Label("Original letter", systemImage: "doc.text") }
@@ -69,9 +74,16 @@ struct LetterDetailView: View {
             Task { await switchLanguage(code) }
         }
         .task {
-            language = model.me?.preferredLanguage ?? "en"
+            // Only a start value: the reader has not picked anything yet.
+            let start = model.me?.preferredLanguage ?? "en"
+            if start != language {
+                syncingLanguage = true
+                language = start
+            }
             await load()
         }
+        .environment(\.locale, L10n.locale(screenLanguage))
+        .environment(\.layoutDirection, L10n.direction(screenLanguage))
     }
 
     @ViewBuilder
@@ -128,13 +140,16 @@ struct LetterDetailView: View {
         do {
             let loaded = try await model.api.letter(id: letterId, language: language)
             withAnimation(Motion.spring) { letter = loaded }
-            // Until the reader picks a language, show the language of the explanation that exists.
-            if !userPickedLanguage, let shown = loaded.explanation?.language, shown != language {
+            // Until the reader picks a language, follow the one chosen when the letter was added. The
+            // pipeline writes English first and translates after that, so the explanation that exists
+            // now can be a different language from the one that is on its way.
+            if !userPickedLanguage, loaded.language != language {
                 syncingLanguage = true
-                language = shown
+                language = loaded.language
+                await load()
             }
         } catch {
-            model.error = error.localizedDescription
+            model.show(error)
         }
     }
 
@@ -144,7 +159,7 @@ struct LetterDetailView: View {
             try await model.api.requestExplanation(id: letterId, language: code)
             withAnimation(Motion.spring) { self.letter?.status = .processing }
         } catch {
-            model.error = error.localizedDescription
+            model.show(error)
         }
     }
 }
@@ -178,7 +193,7 @@ struct ProcessingCard: View {
 
 struct Notice: View {
     let icon: String
-    let text: String
+    let text: LocalizedStringKey
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -238,7 +253,7 @@ struct SummaryCard: View {
                     }
                     .buttonStyle(PressableStyle())
                     .padding(.horizontal, -8)
-                    .accessibilityHint(linked ? "Shows this sentence in the original letter" : "")
+                    .accessibilityHint(linked ? Text("Shows this sentence in the original letter") : Text(verbatim: ""))
                 }
             }
             if explanation.summary.contains(where: { !$0.lineIds.isEmpty }) {
@@ -258,6 +273,7 @@ struct DeadlineCard: View {
     let letterId: String
     let notify: (Toast) -> Void
     @State private var showRule = false
+    @Environment(\.locale) private var locale
 
     private var accent: Color { deadline.status == .verified ? Theme.ok : Theme.check }
 
@@ -269,7 +285,7 @@ struct DeadlineCard: View {
                      icon: deadline.status == .verified ? "checkmark" : "questionmark")
                 if let pill = Pill.deadline(iso: deadline.dueDate, status: deadline.status.rawValue) { pill }
             }
-            Text(formatDate(deadline.dueDate)).font(Theme.title(24)).foregroundStyle(Theme.ink)
+            Text(formatDate(deadline.dueDate, locale: locale)).font(Theme.title(24)).foregroundStyle(Theme.ink)
             Text(label).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             if let note = deadline.note { Text(note).font(.caption).foregroundStyle(Theme.inkSoft) }
             if let rule = deadline.rule {
@@ -295,7 +311,8 @@ struct DeadlineCard: View {
                     Button {
                         Task {
                             do {
-                                let prefix = deadline.status == .verified ? "" : "PLEASE CHECK THIS DATE. "
+                                let prefix = deadline.status == .verified ? ""
+                                    : L10n.string("PLEASE CHECK THIS DATE.", L10n.language(of: locale)) + " "
                                 try await ReminderService.addToCalendar(title: label, iso: iso,
                                                                         notes: prefix + (deadline.sourceText ?? ""))
                                 notify(Toast(text: "Added to your calendar", icon: "calendar.badge.checkmark"))
@@ -306,8 +323,10 @@ struct DeadlineCard: View {
                         Task {
                             let when = try? await ReminderService.scheduleReminder(id: "\(letterId)-\(deadline.id)",
                                                                                  title: label, iso: iso)
+                            let code = L10n.language(of: locale)
                             notify(when.map {
-                                Toast(text: "Reminder on \($0.formatted(date: .abbreviated, time: .shortened))", icon: "bell.badge.fill")
+                                let date = $0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))
+                                return Toast(text: L10n.format("Reminder on %@", code, date), icon: "bell.badge.fill")
                             } ?? Toast(text: "Reminders are turned off for LetterLens", icon: "bell.slash.fill", isError: true))
                         }
                     } label: { Label("Remind me", systemImage: "bell") }
@@ -337,9 +356,14 @@ struct AmountsCard: View {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(labels[amount.id] ?? amount.description).foregroundStyle(Theme.ink)
-                        Label(amount.status == .verified ? "found in the letter" : "please check",
-                              systemImage: amount.status == .verified ? "checkmark.circle.fill" : "questionmark.circle.fill")
-                            .font(.caption).foregroundStyle(amount.status == .verified ? Theme.ok : Theme.check)
+                        Group {
+                            if amount.status == .verified {
+                                Label("found in the letter", systemImage: "checkmark.circle.fill")
+                            } else {
+                                Label("please check", systemImage: "questionmark.circle.fill")
+                            }
+                        }
+                        .font(.caption).foregroundStyle(amount.status == .verified ? Theme.ok : Theme.check)
                     }
                     Spacer()
                     Text(formatMoney(amount.value, amount.currency))
@@ -463,8 +487,14 @@ struct QuestionCard: View {
             } else if let answer {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(asked).font(.caption.weight(.semibold)).foregroundStyle(Theme.inkSoft)
-                    Text(answer.answer ?? "I could not check this answer against the letter. Please ask a counselling service.")
-                        .foregroundStyle(answer.refused ? Theme.check : Theme.ink)
+                    Group {
+                        if let text = answer.answer {
+                            Text(text)
+                        } else {
+                            Text("I could not check this answer against the letter. Please ask a counselling service.")
+                        }
+                    }
+                    .foregroundStyle(answer.refused ? Theme.check : Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -489,7 +519,7 @@ struct QuestionCard: View {
                 answer = try await model.api.ask(id: letterId, question: question, language: language)
                 question = ""
             } catch {
-                model.error = error.localizedDescription
+                model.show(error)
             }
         }
     }

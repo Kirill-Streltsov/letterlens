@@ -25,6 +25,8 @@ struct LetterLensApp: App {
                 .environment(model)
                 .task { await model.start() }
                 .tint(Theme.ink)
+                .environment(\.locale, L10n.locale(model.uiLanguage))
+                .environment(\.layoutDirection, L10n.direction(model.uiLanguage))
         }
     }
 }
@@ -53,7 +55,7 @@ struct RootView: View {
         .alert("Something went wrong", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(model.error ?? "")
+            Text(catalog: model.error ?? "")
         }
     }
 }

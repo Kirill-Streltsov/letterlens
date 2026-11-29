@@ -12,7 +12,7 @@ struct SignInView: View {
     @State private var path: [AuthFlow.Step] = []
     @State private var busy = false
 
-    private let points = [
+    private let points: [LocalizedStringKey] = [
         "Summaries in English, Turkish, Arabic, Ukrainian, Russian or plain German",
         "Dates and amounts are checked against the letter itself",
         "Text recognition runs on this iPhone; letters are deleted after 30 days",
@@ -129,8 +129,9 @@ final class AuthFlow {
     var password = ""
     var code = ""
     private(set) var busy = false
+    /// An English catalog key (Cognito errors come from LetterLensCore in English).
     private(set) var error: String?
-    private(set) var info: String?
+    private(set) var info: LocalizedStringKey?
     private(set) var cooldown = 0
     /// Counts failed submits, so the form can shake and buzz on each one.
     private(set) var failures = 0
@@ -173,7 +174,7 @@ final class AuthFlow {
         return true
     }
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch step {
         case .signIn: "Welcome back"
         case .signUp: "Create your account"
@@ -184,7 +185,7 @@ final class AuthFlow {
         }
     }
 
-    var lead: String {
+    var lead: LocalizedStringKey {
         switch step {
         case .signIn: "Sign in to see your letters and deadlines."
         case .signUp: "It is free. You only need an email address."
@@ -196,7 +197,7 @@ final class AuthFlow {
         }
     }
 
-    var action: String {
+    var action: LocalizedStringKey {
         switch step {
         case .signIn: "Sign in"
         case .signUp: "Create account"
@@ -218,9 +219,9 @@ final class AuthFlow {
         }
     }
 
-    var codeLabel: String { if case .mfa = step { "Authenticator code" } else { "Code from the email" } }
+    var codeLabel: LocalizedStringKey { if case .mfa = step { "Authenticator code" } else { "Code from the email" } }
 
-    func go(_ next: Step, info: String? = nil) {
+    func go(_ next: Step, info: LocalizedStringKey? = nil) {
         withAnimation(Motion.spring) {
             step = next
             error = nil
@@ -386,15 +387,15 @@ private struct AuthForm: View {
                 }
 
                 header
-                    .id(flow.title)
+                    .id(flow.step)
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                             removal: .opacity))
 
                 if let info = flow.info {
-                    Banner(text: info, kind: .info).transition(.move(edge: .top).combined(with: .opacity))
+                    Banner(text: Text(info), kind: .info).transition(.move(edge: .top).combined(with: .opacity))
                 }
                 if let error = flow.error {
-                    Banner(text: error, kind: .error).transition(.move(edge: .top).combined(with: .opacity))
+                    Banner(text: Text(catalog: error), kind: .error).transition(.move(edge: .top).combined(with: .opacity))
                 }
 
                 fields
@@ -439,7 +440,7 @@ private struct AuthForm: View {
                     .frame(width: 56, height: 56)
                     .background(Theme.marker.opacity(0.85), in: Circle())
                     .overlay(Circle().stroke(Theme.ink.opacity(0.08)))
-                    .symbolEffect(.bounce, value: flow.title)
+                    .symbolEffect(.bounce, value: flow.step)
                     .padding(.bottom, 4)
                     .accessibilityHidden(true)
             }
@@ -581,7 +582,7 @@ private struct AuthTabs: View {
 }
 
 private struct FieldLabel: View {
-    let text: String
+    let text: LocalizedStringKey
     var body: some View {
         Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.inkSoft)
     }
@@ -589,7 +590,7 @@ private struct FieldLabel: View {
 
 /// A labelled input on card paper. Focus draws an ink border and a highlighter ring, as on the web.
 private struct InputField<Content: View>: View {
-    let label: String
+    let label: LocalizedStringKey
     let focused: Bool
     @ViewBuilder let content: Content
 
@@ -623,7 +624,7 @@ private struct InputField<Content: View>: View {
 }
 
 private struct PasswordInput: View {
-    let label: String
+    let label: LocalizedStringKey
     @Binding var text: String
     let isNew: Bool
     var focus: FocusState<AuthField?>.Binding
@@ -647,16 +648,18 @@ private struct PasswordInput: View {
             .onSubmit(onSubmit)
             .accessibilityLabel(label)
 
-            Button(shown ? "Hide" : "Show") {
+            Button {
                 shown.toggle()
                 focus.wrappedValue = .password
+            } label: {
+                if shown { Text("Hide") } else { Text("Show") }
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.inkSoft)
             .padding(.horizontal, 10).padding(.vertical, 6)
             .background(Theme.paperDeep, in: Capsule())
             .buttonStyle(.plain)
-            .accessibilityLabel(shown ? "Hide password" : "Show password")
+            .accessibilityLabel(shown ? Text("Hide password") : Text("Show password"))
         }
     }
 }
@@ -682,13 +685,13 @@ private struct PasswordChecklist: View {
                 Image(systemName: ok ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(ok ? Theme.ok : Theme.inkFaint)
                     .contentTransition(.symbolEffect(.replace))
-                Text(rule)
+                Text(catalog: rule)
                     .foregroundStyle(ok ? Theme.ok : Theme.inkSoft)
                     .fontWeight(ok ? .semibold : .regular)
             }
             .font(.footnote)
             .animation(Motion.snappy, value: ok)
-            .accessibilityValue(ok ? "done" : "missing")
+            .accessibilityValue(ok ? Text("done") : Text("missing"))
         }
     }
 }
@@ -696,7 +699,7 @@ private struct PasswordChecklist: View {
 /// Six boxes over one hidden text field, so the one-time code from Mail fills in with one tap.
 private struct CodeBoxes: View {
     @Binding var code: String
-    let label: String
+    let label: LocalizedStringKey
     var focus: FocusState<AuthField?>.Binding
 
     private var focused: Bool { focus.wrappedValue == .code }
@@ -714,7 +717,7 @@ private struct CodeBoxes: View {
                     if digits != new { code = digits }
                 }
                 .accessibilityLabel(label)
-                .accessibilityValue(code.isEmpty ? "empty" : code.map(String.init).joined(separator: " "))
+                .accessibilityValue(code.isEmpty ? Text("empty") : Text(verbatim: code.map(String.init).joined(separator: " ")))
 
             HStack(spacing: 8) {
                 ForEach(0..<6, id: \.self) { index in box(index) }
@@ -748,14 +751,14 @@ private struct CodeBoxes: View {
 
 private struct Banner: View {
     enum Kind { case info, error }
-    let text: String
+    let text: Text
     let kind: Kind
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: kind == .error ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
                 .foregroundStyle(kind == .error ? Theme.danger : Theme.ok)
-            Text(text)
+            text
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)

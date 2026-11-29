@@ -26,7 +26,7 @@ struct SettingsView: View {
             Section("Profile") {
                 TextField("Your name (optional)", text: $name)
                 Picker("Preferred language", selection: $language) {
-                    ForEach(model.languages) { Text($0.nativeName).tag($0.code) }
+                    ForEach(model.languages) { Text(verbatim: $0.nativeName).tag($0.code) }
                 }
                 Button {
                     Task {
@@ -35,7 +35,7 @@ struct SettingsView: View {
                             await model.loadProfile()
                             saved += 1
                             toast = Toast(text: "Profile saved")
-                        } catch { model.error = error.localizedDescription }
+                        } catch { model.show(error) }
                     }
                 } label: {
                     Label("Save", systemImage: "checkmark.circle.fill")
@@ -64,7 +64,7 @@ struct SettingsView: View {
                         Button {
                             Task {
                                 do { try await model.store.purchase(product, userId: model.me?.id ?? "") } catch {
-                                    model.error = error.localizedDescription
+                                    model.show(error)
                                 }
                             }
                         } label: {
@@ -125,26 +125,50 @@ struct ProfileHeader: View {
     let name: String?
     let plan: String
 
+    private var trimmed: String? {
+        let value = name?.trimmingCharacters(in: .whitespaces) ?? ""
+        return value.isEmpty ? nil : value
+    }
+
     var body: some View {
         HStack(spacing: 14) {
-            Text(initial)
-                .font(Theme.title(26).weight(.bold)).foregroundStyle(Color(UIColor(hex: 0x1B2540)))
-                .frame(width: 60, height: 60)
-                .background(Theme.highlighter, in: Circle())
-                .overlay(Circle().stroke(Theme.ink, lineWidth: 2.5))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(name?.isEmpty == false ? name! : "Your account").font(Theme.title(22)).foregroundStyle(Theme.ink)
+            Avatar(initial: trimmed.map { String($0.prefix(1)).uppercased() })
+            VStack(alignment: .leading, spacing: 6) {
+                Group {
+                    if let trimmed { Text(trimmed) } else { Text("Your account") }
+                }
+                .font(Theme.title(22)).foregroundStyle(Theme.ink).lineLimit(1)
                 Pill(text: plan == "plus" ? "LetterLens Plus" : "Free plan", kind: plan == "plus" ? .ok : .neutral,
                      icon: plan == "plus" ? "sparkles" : nil)
             }
-            Spacer()
-            LogoMark(size: 40).opacity(0.9)
+            Spacer(minLength: 8)
+            LogoMark(size: 36).opacity(0.9).accessibilityHidden(true)
         }
+        // Room for the avatar's ring: list rows clip what lies outside them.
+        .padding(.horizontal, 6).padding(.vertical, 6)
         .rise(0)
     }
+}
 
-    private var initial: String {
-        guard let first = name?.trimmingCharacters(in: .whitespaces).first else { return "✉︎" }
-        return String(first).uppercased()
+/// The reader's initial, or a person, on a highlighter disc with a thin ink ring drawn inside the disc.
+private struct Avatar: View {
+    let initial: String?
+    private let size: CGFloat = 60
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.highlighter)
+            if let initial {
+                Text(verbatim: initial).font(Theme.title(26).weight(.bold))
+            } else {
+                Image(systemName: "person.fill").font(.system(size: size * 0.42, weight: .semibold))
+                    .offset(y: 1)
+            }
+        }
+        .foregroundStyle(Color(UIColor(hex: 0x1B2540)))
+        .frame(width: size, height: size)
+        .overlay(Circle().strokeBorder(Theme.ink.opacity(0.85), lineWidth: 2))
+        .shadow(color: Theme.ink.opacity(0.12), radius: 8, y: 4)
+        .accessibilityHidden(true)
     }
 }

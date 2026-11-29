@@ -79,11 +79,12 @@ final class AppModel {
             async let profile = api.me()
             async let langs = api.languages()
             (me, languages) = try await (profile, langs)
+            if let preferred = me?.preferredLanguage, L10n.supported.contains(preferred) { L10n.stored = preferred }
             phase = .signedIn
         } catch let apiError as APIError where apiError.status == 401 {
             await signOut()
         } catch {
-            self.error = error.localizedDescription
+            show(error)
             phase = .signedOut
         }
     }
@@ -93,8 +94,21 @@ final class AppModel {
             _ = try await api.submitAppStoreTransaction(jws: jws)
             await loadProfile()
         } catch {
-            self.error = error.localizedDescription
+            show(error)
         }
+    }
+
+    /// Shows an error to the reader. A cancelled request (the screen went away) is not an error.
+    func show(_ error: Error) {
+        if error is CancellationError { return }
+        if let urlError = error as? URLError, urlError.code == .cancelled { return }
+        self.error = error.localizedDescription
+    }
+
+    /// The language of the app's own texts: the reader's preferred language.
+    var uiLanguage: String {
+        if let preferred = me?.preferredLanguage, L10n.supported.contains(preferred) { return preferred }
+        return L10n.stored
     }
 
     func languageName(_ code: String) -> String {

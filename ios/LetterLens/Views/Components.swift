@@ -64,15 +64,18 @@ struct PressableStyle: ButtonStyle {
 
 struct Pill: View {
     enum Kind { case neutral, ok, check, urgent }
-    let text: String
+    let text: LocalizedStringKey
     var kind: Kind = .neutral
     var icon: String?
+    /// Days until a deadline: the pill then reads "in 3 days" in the screen's language.
+    var days: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: 4) {
             if let icon { Image(systemName: icon).font(.caption2.weight(.bold)) }
-            Text(text)
+            if let days { Text(verbatim: L10n.relativeDays(days, locale: locale)) } else { Text(text) }
         }
         .font(.caption.weight(.semibold))
         .lineLimit(1)
@@ -105,11 +108,10 @@ struct Pill: View {
 
     static func deadline(iso: String?, status: String) -> Pill? {
         guard let iso, let days = Deadlines.daysUntil(iso) else { return nil }
-        let label = Deadlines.relativeLabel(days: days)
         switch Deadlines.urgency(days: days) {
-        case .past: return Pill(text: label, icon: "clock.badge.checkmark")
-        case .urgent: return Pill(text: label, kind: .urgent, icon: "exclamationmark")
-        default: return Pill(text: label, kind: status == "verified" ? .ok : .check, icon: "clock")
+        case .past: return Pill(text: "", icon: "clock.badge.checkmark", days: days)
+        case .urgent: return Pill(text: "", kind: .urgent, icon: "exclamationmark", days: days)
+        default: return Pill(text: "", kind: status == "verified" ? .ok : .check, icon: "clock", days: days)
         }
     }
 }
@@ -165,7 +167,7 @@ struct TypeBadge: View {
 
 /// A section title in the serif face with an optional count.
 struct SectionTitle: View {
-    let text: String
+    let text: LocalizedStringKey
     var count: Int?
     var icon: String?
 
@@ -273,7 +275,7 @@ struct ToastModifier: ViewModifier {
                         Image(systemName: toast.icon).font(.headline)
                             .foregroundStyle(toast.isError ? Theme.danger : Theme.ok)
                             .symbolEffect(.bounce, value: toast.text)
-                        Text(toast.text).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
+                        Text(catalog: toast.text).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
                     }
                     .padding(.horizontal, 18).padding(.vertical, 13)
                     .background(Theme.card, in: Capsule())

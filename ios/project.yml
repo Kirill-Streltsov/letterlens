@@ -23,6 +23,8 @@ targets:
       path: LetterLens/Info.plist
       properties:
         CFBundleDisplayName: LetterLens
+        # The languages of Resources/Localizable.xcstrings (iOS Settings > LetterLens > Language).
+        CFBundleLocalizations: [en, de, tr, ar, uk, ru]
         CFBundleShortVersionString: "1.0.0"
         CFBundleVersion: "1"
         UILaunchScreen:

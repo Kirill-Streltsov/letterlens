@@ -90,7 +90,7 @@ struct LettersView: View {
     }
 
     private func load() async {
-        do { letters = try await model.api.letters() } catch { model.error = error.localizedDescription; letters = letters ?? [] }
+        do { letters = try await model.api.letters() } catch { model.show(error); letters = letters ?? [] }
     }
 }
 
@@ -99,6 +99,7 @@ struct NextDeadlineCard: View {
     let letter: LetterListItem
     let deadline: DeadlineSummary
     let days: Int
+    @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
@@ -106,10 +107,18 @@ struct NextDeadlineCard: View {
                 Label("Next deadline", systemImage: "bell.badge")
                     .font(.caption.weight(.semibold)).textCase(.uppercase).tracking(0.6)
                     .foregroundStyle(Theme.card.opacity(0.7))
-                Text(formatDate(deadline.dueDate)).font(Theme.title(24)).foregroundStyle(Theme.card)
-                Text(deadline.label.isEmpty ? (letter.headline ?? "Letter") : deadline.label)
-                    .font(.subheadline).foregroundStyle(Theme.card.opacity(0.85)).lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                Text(formatDate(deadline.dueDate, locale: locale)).font(Theme.title(24)).foregroundStyle(Theme.card)
+                Group {
+                    if !deadline.label.isEmpty {
+                        Text(deadline.label)
+                    } else if let headline = letter.headline {
+                        Text(headline)
+                    } else {
+                        Text("Letter")
+                    }
+                }
+                .font(.subheadline).foregroundStyle(Theme.card.opacity(0.85)).lineLimit(2)
+                .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 0)
             CountdownBadge(days: days)
@@ -133,6 +142,7 @@ struct NextDeadlineCard: View {
 struct CountdownBadge: View {
     let days: Int
     @State private var shown = 0.0
+    @Environment(\.locale) private var locale
 
     var body: some View {
         ZStack {
@@ -140,8 +150,12 @@ struct CountdownBadge: View {
             Circle().trim(from: 0, to: shown).stroke(Theme.highlighter, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: -2) {
-                Text(days == 0 ? "!" : "\(days)").font(Theme.title(26).weight(.bold)).contentTransition(.numericText())
-                Text(days == 0 ? "today" : days == 1 ? "day" : "days").font(.caption2.weight(.semibold))
+                Text(verbatim: days == 0 ? "!" : days.formatted(.number.locale(locale)))
+                    .font(Theme.title(26).weight(.bold)).contentTransition(.numericText())
+                Group {
+                    if days == 0 { Text("today") } else { Text(verbatim: L10n.dayUnit(days, locale: locale)) }
+                }
+                .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(Theme.card)
         }
@@ -174,6 +188,7 @@ struct UsageCard: View {
 
 struct LetterRow: View {
     let letter: LetterListItem
+    @Environment(\.locale) private var locale
 
     private var deadlinePill: Pill? {
         letter.nextDeadline.flatMap { Pill.deadline(iso: $0.dueDate, status: $0.status) }
@@ -184,11 +199,13 @@ struct LetterRow: View {
             TypeBadge(letterType: letter.letterType)
                 .frame(maxHeight: .infinity, alignment: .top)
             VStack(alignment: .leading, spacing: 5) {
-                Text(letter.headline ?? letter.sender ?? "Reading the letter…")
-                    .font(.system(.headline, design: .serif)).foregroundStyle(Theme.ink).lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                Group {
+                    if let title = letter.headline ?? letter.sender { Text(title) } else { Text("Reading the letter…") }
+                }
+                .font(.system(.headline, design: .serif)).foregroundStyle(Theme.ink).lineLimit(2)
+                .multilineTextAlignment(.leading)
                 HStack(spacing: 4) {
-                    Text(LetterTypes.names[letter.letterType ?? "other"] ?? "Letter")
+                    Text(catalog: LetterTypes.names[letter.letterType ?? "other"] ?? "Letter")
                     Text("·")
                     Text(letter.createdAt, format: .relative(presentation: .named))
                 }
@@ -226,7 +243,7 @@ struct LetterRow: View {
         if let deadlinePill {
             deadlinePill
             if withDate, let iso = letter.nextDeadline?.dueDate, let date = Deadlines.date(fromISO: iso) {
-                Text(date.formatted(.dateTime.day().month(.abbreviated).year())).font(.caption2).foregroundStyle(Theme.inkSoft)
+                Text(date.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))).font(.caption2).foregroundStyle(Theme.inkSoft)
                     .fixedSize()
             }
         }

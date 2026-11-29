@@ -60,6 +60,18 @@ cd backend && uv run python scripts/train_classifier.py
 The script writes the model to `src/letterlens/ml/artifacts/letter_type.json` and
 the metrics to `evals/reports/classifier.json`. Commit both.
 
+## Change an iOS text
+
+The iOS app has its texts in English, German, Turkish, Arabic, Ukrainian and Russian
+(`ios/LetterLens/Resources/Localizable.xcstrings`). The English text is the key.
+
+1. Write the English text in the Swift code (`Text("…")`, `Button("…")`, or `Text(catalog:)` for texts made at run time).
+2. Open the catalog in Xcode and add the five translations. Xcode marks new keys as "New".
+3. Keep the screens in the right language: the app uses the reader's preferred language (Settings);
+   the letter screen uses the language of the explanation. Pass `locale` to dates and numbers.
+
+The translations were written without a native-speaker review. Have each language checked before a public launch.
+
 ## Database migrations
 
 Add a file `backend/migrations/NNNN_description.sql`. Never edit an applied file.

@@ -89,7 +89,7 @@ struct NewLetterView: View {
 
     // MARK: Parts
 
-    private func step(_ number: Int, _ title: String) -> some View {
+    private func step(_ number: Int, _ title: LocalizedStringKey) -> some View {
         HStack(spacing: 10) {
             Text("\(number)")
                 .font(.footnote.weight(.bold)).foregroundStyle(Color(UIColor(hex: 0x1B2540)))
@@ -163,8 +163,10 @@ struct NewLetterView: View {
                         .rise(index: index, base: 0.1)
                 }
                 if lines.count > 8 {
-                    Button(showAllLines ? "Show less" : "Show all \(lines.count) lines") {
+                    Button {
                         withAnimation(Motion.spring) { showAllLines.toggle() }
+                    } label: {
+                        if showAllLines { Text("Show less") } else { Text("Show all \(lines.count) lines") }
                     }
                     .font(.footnote.weight(.semibold)).foregroundStyle(Theme.link).padding(.top, 6)
                 }
@@ -191,7 +193,7 @@ struct NewLetterView: View {
                     } label: {
                         HStack(spacing: 5) {
                             if selected { Image(systemName: "checkmark").font(.caption.weight(.bold)).transition(.scale) }
-                            Text(lang.nativeName)
+                            Text(verbatim: lang.nativeName)
                             if lang.status == "experimental" {
                                 Text("beta").font(.caption2.weight(.bold)).padding(.horizontal, 5).padding(.vertical, 1)
                                     .background(selected ? Theme.card.opacity(0.2) : Theme.paperDeep, in: Capsule())
@@ -242,7 +244,7 @@ struct NewLetterView: View {
                 document = result
             }
         } catch {
-            model.error = error.localizedDescription
+            model.show(error)
         }
     }
 
@@ -257,15 +259,15 @@ struct NewLetterView: View {
             await model.loadProfile()
             dismiss()
         } catch {
-            model.error = error.localizedDescription
+            model.show(error)
         }
     }
 }
 
 struct SourceTile: View {
     let icon: String
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     var prominent = false
 
     var body: some View {
@@ -300,7 +302,7 @@ struct WorkingOverlay: View {
             Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
             VStack(spacing: 18) {
                 ReadingArt(width: 200)
-                Text(text).font(Theme.title(20)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
+                Text(catalog: text).font(Theme.title(20)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                     .contentTransition(.opacity)
             }
             .padding(28)
