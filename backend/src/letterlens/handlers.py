@@ -4,6 +4,7 @@ api:       Lambda Function URL -> FastAPI (through Mangum)
 worker:    one Step Functions task state = one pipeline step
 status:    Step Functions success/failure states update the letter status
 retention: EventBridge Scheduler, daily: delete expired letters and images
+pre_sign_up: Cognito trigger before an account is created (letterlens.signup)
 """
 
 from __future__ import annotations
@@ -86,3 +87,30 @@ def retention(event: dict[str, Any], context: Any) -> dict[str, Any]:
             break
     log.info("retention done", extra={"deleted": total})
     return {"deleted": total}
+
+
+@lru_cache(maxsize=1)
+def _signup_db() -> Any:
+    """A small pool of its own: the trigger needs only the database, and Cognito waits 5 seconds."""
+    from letterlens.db import Database
+    from letterlens.secrets import load_ssm_into_env
+
+    load_ssm_into_env()
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    return Database(settings.database_url.get_secret_value(), max_size=1, open_timeout=3.0)
+
+
+def pre_sign_up(event: dict[str, Any], context: Any) -> dict[str, Any]:
+    from letterlens.signup import SignUpRejectedError, check_sign_up
+
+    # Accounts an operator creates (AdminCreateUser) are not limited.
+    if event.get("triggerSource") != "PreSignUp_SignUp":
+        return event
+    email = str(event.get("request", {}).get("userAttributes", {}).get("email", ""))
+    try:
+        check_sign_up(email, _signup_db(), get_settings().signups_per_hour)
+    except SignUpRejectedError as exc:
+        emit_metric("SignUpRejected", 1, reason=exc.code)
+        raise
+    return event

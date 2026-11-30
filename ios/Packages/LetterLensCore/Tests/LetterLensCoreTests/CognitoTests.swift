@@ -57,6 +57,22 @@ struct CognitoTests {
         await #expect(throws: CognitoError(.unknown)) { try await client.signIn(email: "a@b.de", password: "x") }
     }
 
+    @Test func signUpCheckRefusalsMapToTheirOwnMessages() async throws {
+        let fake = FakeCognito([
+            (400, #"{"__type":"UserLambdaValidationException","message":"PreSignUp failed with error disposable_email: use a permanent email address."}"#),
+            (400, #"{"__type":"UserLambdaValidationException","message":"PreSignUp failed with error signup_limit: too many new accounts right now, try again later."}"#),
+            (400, #"{"__type":"UserLambdaValidationException","message":"PreSignUp failed with error Task timed out."}"#),
+            (400, #"{"__type":"DisposableEmail"}"#),
+        ])
+        let client = CognitoClient(region: "eu-central-1", clientId: "c", transport: fake.transport)
+        await #expect(throws: CognitoError(.disposableEmail)) { _ = try await client.signUp(email: "a@mailinator.com", password: "x") }
+        await #expect(throws: CognitoError(.signUpLimit)) { _ = try await client.signUp(email: "a@b.de", password: "x") }
+        await #expect(throws: CognitoError(.unknown)) { _ = try await client.signUp(email: "a@b.de", password: "x") }
+        // Only the sign-up check can produce these codes, not a raw error type.
+        await #expect(throws: CognitoError(.unknown)) { _ = try await client.signUp(email: "a@b.de", password: "x") }
+        #expect(CognitoError(.signUpLimit).localizedDescription.contains("in an hour"))
+    }
+
     @Test func errorsMapToFriendlyMessages() async throws {
         let fake = FakeCognito([
             (400, #"{"__type":"NotAuthorizedException","message":"Incorrect username or password."}"#),

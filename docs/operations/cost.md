@@ -16,7 +16,7 @@ no card (for example Groq, US processing) is a configuration change
 | Cognito Lite | free up to the free-tier MAU limit | — | pilot scale |
 | S3 | very small storage (only consented images) | 0 to 3 MB | cents at most |
 | SSM Parameter Store | standard parameters free | — | — |
-| CloudWatch | 5 GB logs, 10 custom metrics, 10 alarms | small JSON lines; 9 metrics; 6 alarms | inside |
+| CloudWatch | 5 GB logs, 10 custom metrics, 10 alarms | small JSON lines; 10 metrics; 6 alarms | inside |
 | Neon free plan | 1 GB storage, 100 compute hours per month, scale to zero | a few KB per letter | about 100,000 letters of storage |
 | Mistral API | prepaid credit, minimum 10 EUR (no free API tier without credit since 2026) | 2 to 4 model calls, about 0.007 to 0.012 USD | about 1,000 letters per 10 EUR |
 

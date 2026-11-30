@@ -32,7 +32,7 @@ def test_functions_are_arm64_python313_with_tracing(template: Template) -> None:
         for k, v in template.find_resources("AWS::Lambda::Function").items()
         if str(v["Properties"].get("Handler", "")).startswith("letterlens.")
     }
-    assert len(functions) == 4
+    assert len(functions) == 5
     for fn in functions.values():
         assert fn["Properties"]["Runtime"] == "python3.13"
         assert fn["Properties"]["Architectures"] == ["arm64"]
@@ -219,3 +219,39 @@ def test_missing_pages_are_404_not_s3_access_denied(template: Template) -> None:
     assert len(lists) == 1
     assert lists[0]["Principal"] == {"Service": "cloudfront.amazonaws.com"}
     assert "AWS:SourceArn" in json.dumps(lists[0]["Condition"])
+
+
+def test_sign_up_guard_runs_before_cognito_creates_an_account(template: Template) -> None:
+    guards = {
+        k: v
+        for k, v in template.find_resources("AWS::Lambda::Function").items()
+        if v["Properties"].get("Handler") == "letterlens.handlers.pre_sign_up"
+    }
+    ((guard_id, guard),) = guards.items()
+    assert guard["Properties"]["Timeout"] <= 5  # Cognito waits at most 5 seconds
+    template.has_resource_properties(
+        "AWS::Cognito::UserPool",
+        {"LambdaConfig": {"PreSignUp": {"Fn::GetAtt": [guard_id, "Arn"]}}},
+    )
+
+
+def test_api_concurrency_cap_is_off_until_the_account_limit_allows_it(template: Template) -> None:
+    assert CONFIG["apiReservedConcurrency"] is None
+    api = [
+        v
+        for v in template.find_resources("AWS::Lambda::Function").values()
+        if v["Properties"].get("Handler") == "letterlens.handlers.api"
+    ]
+    assert "ReservedConcurrentExecutions" not in api[0]["Properties"]
+
+    app = cdk.App()
+    capped = LetterLensStack(
+        app,
+        "C",
+        stage="prod",
+        config={**CONFIG, "originVerifySecret": "x", "alarmEmail": "", "apiReservedConcurrency": 20},
+    )
+    Template.from_stack(capped).has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Handler": "letterlens.handlers.api", "ReservedConcurrentExecutions": 20},
+    )

@@ -157,7 +157,12 @@ class LetterLensStack(Stack):
         code = lambda_.Code.from_asset(str(LAMBDA_DIR))
 
         def function(
-            name: str, handler: str, memory: int, timeout: Duration, env: dict[str, str]
+            name: str,
+            handler: str,
+            memory: int,
+            timeout: Duration,
+            env: dict[str, str],
+            reserved_concurrency: int | None = None,
         ) -> lambda_.Function:
             log_group = logs.LogGroup(
                 self,
@@ -175,6 +180,7 @@ class LetterLensStack(Stack):
                 memory_size=memory,
                 timeout=timeout,
                 environment={**common_env, **env},
+                reserved_concurrent_executions=reserved_concurrency,
                 tracing=lambda_.Tracing.ACTIVE,
                 log_group=log_group,
             )
@@ -211,6 +217,17 @@ class LetterLensStack(Stack):
         retention.add_to_role_policy(
             iam.PolicyStatement(actions=["s3:DeleteObject"], resources=[f"{letters_bucket_arn}/letters/*"])
         )
+        # Cognito calls this before it creates an account: no throwaway mailboxes, and a limit on new
+        # accounts per hour for the whole pool (letterlens.signup). Cognito waits at most 5 seconds.
+        # The pool depends on the function, so the function must not reference the pool (its id).
+        sign_up_guard = function(
+            "SignUpGuard",
+            "letterlens.handlers.pre_sign_up",
+            256,
+            Duration.seconds(5),
+            {"LETTERLENS_COGNITO_USER_POOL_ID": ""},
+        )
+        user_pool.add_trigger(cognito.UserPoolOperation.PRE_SIGN_UP, sign_up_guard)
 
         # ------------------------------------------------------------------
         # Pipeline (Step Functions, Standard: 4,000 free state transitions per month)
@@ -297,6 +314,10 @@ class LetterLensStack(Stack):
             ),
         )
 
+        # A cap on parallel API instances, so a flood of requests cannot take every instance the
+        # account allows (the pipeline and sign-up need some) or run up cost. AWS requires 10
+        # unreserved instances, so it needs an account limit above 10 (docs/operations/runbook.md).
+        api_reserved: int | None = config.get("apiReservedConcurrency")
         api = function(
             "Api",
             "letterlens.handlers.api",
@@ -307,6 +328,7 @@ class LetterLensStack(Stack):
                 "LETTERLENS_STATE_MACHINE_ARN": state_machine.state_machine_arn,
                 "LETTERLENS_ORIGIN_VERIFY_SECRET": origin_secret,
             },
+            reserved_concurrency=api_reserved,
         )
         state_machine.grant_start_execution(api)
         api.add_to_role_policy(

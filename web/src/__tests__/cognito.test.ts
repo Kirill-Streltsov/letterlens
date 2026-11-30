@@ -1,4 +1,4 @@
-import { CognitoClient, CognitoError, passwordProblems } from "@/lib/cognito";
+import { CognitoClient, CognitoError, friendlyMessage, passwordProblems } from "@/lib/cognito";
 
 type Call = { url: string; target: string; body: Record<string, unknown> };
 
@@ -47,6 +47,28 @@ describe("Cognito client", () => {
     expect((wrong as CognitoError).code).toBe("NotAuthorizedException");
     expect((missing as CognitoError).code).toBe("UserNotFoundException");
     expect((wrong as CognitoError).message).toBe((missing as CognitoError).message);
+  });
+
+  it("explains refusals by the server's sign-up check", async () => {
+    const refused = (message: string) => ({
+      status: 400,
+      json: { __type: "UserLambdaValidationException", message: `PreSignUp failed with error ${message}` },
+    });
+    const { impl } = fakeFetch([
+      refused("disposable_email: use a permanent email address."),
+      refused("signup_limit: too many new accounts right now, try again later."),
+      refused("Task timed out after 5.00 seconds."),
+      { status: 400, json: { __type: "SignUpLimit" } },
+    ]);
+    const client = new CognitoClient("eu-central-1", "c", impl);
+    const codes = [];
+    for (let i = 0; i < 4; i++) {
+      codes.push(await client.signUp("a@b.de", "password123").catch((e: CognitoError) => e.code));
+    }
+    // A raw error type cannot pose as the sign-up check.
+    expect(codes).toEqual(["DisposableEmail", "SignUpLimit", "Unknown", "Unknown"]);
+    expect(friendlyMessage("SignUpLimit")).toContain("in an hour");
+    expect(friendlyMessage("DisposableEmail")).toContain("permanent email address");
   });
 
   it("keeps the old refresh token when Cognito does not send a new one", async () => {

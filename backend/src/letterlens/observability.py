@@ -31,6 +31,7 @@ METRICS = {
     "GuardrailBlocked": "Count",
     "QuestionsAnswered": "Count",
     "LatencyMs": "Milliseconds",
+    "SignUpRejected": "Count",
 }
 
 request_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("request_id", default=None)

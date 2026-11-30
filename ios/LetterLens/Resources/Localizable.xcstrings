@@ -2476,6 +2476,40 @@
         }
       }
     },
+    "Many new accounts are being created right now. Please try again in an hour.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتم إنشاء الكثير من الحسابات الجديدة الآن. يرجى المحاولة مرة أخرى بعد ساعة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade werden sehr viele neue Konten angelegt. Bitte versuchen Sie es in einer Stunde noch einmal."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас создаётся очень много новых аккаунтов. Попробуйте снова через час."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda çok sayıda yeni hesap oluşturuluyor. Lütfen bir saat sonra tekrar deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зараз створюється дуже багато нових акаунтів. Спробуйте ще раз за годину."
+          }
+        }
+      }
+    },
     "My letters": {
       "localizations": {
         "ar": {
@@ -3322,6 +3356,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Спробуйте ще раз із новим скануванням або вставте текст."
+          }
+        }
+      }
+    },
+    "Please use a permanent email address. Addresses from throwaway mailbox services can't be used.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يرجى استخدام عنوان بريد إلكتروني دائم. لا يمكن استخدام عناوين خدمات البريد المؤقت."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte verwenden Sie eine dauerhafte E-Mail-Adresse. Adressen von Wegwerf-Postfächern sind nicht möglich."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используйте постоянный адрес электронной почты. Адреса одноразовых почтовых сервисов не подходят."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lütfen kalıcı bir e-posta adresi kullanın. Geçici e-posta hizmetlerinin adresleri kullanılamaz."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Використайте постійну адресу електронної пошти. Адреси одноразових поштових сервісів не підходять."
           }
         }
       }

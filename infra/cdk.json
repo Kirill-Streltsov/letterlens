@@ -41,7 +41,8 @@
         "dailyLlmAlarmUsd": 2,
         "awsBudgetUsd": 1,
         "retentionBackstopDays": 366,
-        "alarmEmail": ""
+        "alarmEmail": "",
+        "apiReservedConcurrency": null
       }
     },
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,

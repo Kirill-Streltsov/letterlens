@@ -31,6 +31,9 @@ export type CognitoErrorCode =
   | "TooManyFailedAttemptsException"
   | "PasswordResetRequiredException"
   | "UserNotFoundException"
+  // The server's sign-up check refused the account (letterlens.signup).
+  | "DisposableEmail"
+  | "SignUpLimit"
   | "NetworkError"
   | "Unknown";
 
@@ -83,11 +86,22 @@ export function friendlyMessage(code: CognitoErrorCode): string {
       return "You must set a new password. Use “Forgot password”.";
     case "UserNotConfirmedException":
       return "Confirm your email address first. We sent you a code.";
+    case "DisposableEmail":
+      return "Please use a permanent email address. Addresses from throwaway mailbox services can't be used.";
+    case "SignUpLimit":
+      return "Many new accounts are being created right now. Please try again in an hour.";
     case "NetworkError":
       return "No connection. Check your internet connection and try again.";
     default:
       return "Something went wrong. Please try again.";
   }
+}
+
+/** A refusal by the sign-up check carries its code in the message: "PreSignUp failed with error disposable_email: ...". */
+function signUpCheckCode(message: string): CognitoErrorCode {
+  if (message.includes("disposable_email")) return "DisposableEmail";
+  if (message.includes("signup_limit")) return "SignUpLimit";
+  return "Unknown";
 }
 
 export class CognitoClient {
@@ -116,7 +130,10 @@ export class CognitoClient {
       // The type is "Name" or "aws.prefix#Name".
       const raw = String(json.__type ?? response.headers.get("x-amzn-errortype") ?? "");
       const name = raw.split("#").pop()?.split(":")[0] ?? "";
-      const code = (KNOWN.has(name) ? name : "Unknown") as CognitoErrorCode;
+      const code =
+        name === "UserLambdaValidationException"
+          ? signUpCheckCode(String(json.message ?? json.Message ?? ""))
+          : ((KNOWN.has(name) ? name : "Unknown") as CognitoErrorCode);
       throw new CognitoError(code, friendlyMessage(code));
     }
     return json as T;

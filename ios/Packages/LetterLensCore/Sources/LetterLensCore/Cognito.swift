@@ -37,6 +37,10 @@ public enum CognitoErrorCode: String, Sendable, CaseIterable {
     case tooManyFailedAttempts = "TooManyFailedAttemptsException"
     case passwordResetRequired = "PasswordResetRequiredException"
     case userNotFound = "UserNotFoundException"
+    /// The server's sign-up check refused the address (a throwaway mailbox).
+    case disposableEmail = "DisposableEmail"
+    /// The server's sign-up check: too many new accounts in this hour, for everyone together.
+    case signUpLimit = "SignUpLimit"
     case network = "NetworkError"
     case unknown = "Unknown"
 }
@@ -58,15 +62,25 @@ public struct CognitoError: Error, Equatable, LocalizedError, Sendable {
             "Too many attempts. Wait a few minutes, then try again."
         case .passwordResetRequired: "You must set a new password. Use “Forgot password”."
         case .userNotConfirmed: "Confirm your email address first. We sent you a code."
+        case .disposableEmail: "Please use a permanent email address. Addresses from throwaway mailbox services can't be used."
+        case .signUpLimit: "Many new accounts are being created right now. Please try again in an hour."
         case .network: "No connection. Check your internet connection and try again."
         case .unknown: "Something went wrong. Please try again."
         }
     }
 
     /// Cognito names the error in `__type` as "Name" or "aws.prefix#Name", sometimes with ":detail".
-    static func from(type raw: String) -> CognitoError {
+    /// A refusal by the sign-up check (UserLambdaValidationException) carries its code in the message,
+    /// for example "PreSignUp failed with error disposable_email: use a permanent email address.".
+    static func from(type raw: String, message: String = "") -> CognitoError {
         let name = raw.split(separator: "#").last.map { String($0.split(separator: ":").first ?? "") } ?? ""
-        return CognitoError(CognitoErrorCode(rawValue: name).flatMap { $0 == .network ? nil : $0 } ?? .unknown)
+        if name == "UserLambdaValidationException" {
+            if message.contains("disposable_email") { return CognitoError(.disposableEmail) }
+            if message.contains("signup_limit") { return CognitoError(.signUpLimit) }
+            return CognitoError(.unknown)
+        }
+        let local: Set<CognitoErrorCode> = [.network, .disposableEmail, .signUpLimit]
+        return CognitoError(CognitoErrorCode(rawValue: name).flatMap { local.contains($0) ? nil : $0 } ?? .unknown)
     }
 }
 
@@ -197,7 +211,8 @@ public final class CognitoClient: Sendable {
         let http = response as? HTTPURLResponse
         guard let http, (200..<300).contains(http.statusCode) else {
             let type = json["__type"] as? String ?? http?.value(forHTTPHeaderField: "x-amzn-errortype") ?? ""
-            throw CognitoError.from(type: type)
+            let message = json["message"] as? String ?? json["Message"] as? String ?? ""
+            throw CognitoError.from(type: type, message: message)
         }
         return json
     }

@@ -28,7 +28,7 @@ an automated test. Review this document when an interface or a processor changes
 | T3 | Dev authentication in production (S) | Settings refuse `auth_mode=dev` when `env=prod` | `test_auth.py::test_dev_mode_is_refused_in_prod` |
 | T4 | Direct calls to the Lambda function URL bypass CloudFront (S, D) | Secret origin header, constant-time check | `test_api.py::test_origin_guard`, `infra/tests` |
 | T5 | Prompt injection in a letter changes facts or advice (T) | Suspicious lines removed from prompts and never valid sources; strict schema; grounding check; output sanitizer | hand-written letter `hw-injection`, chaos profile |
-| T6 | Abuse of quotas, model budget or free tier (D) | Rate limits per user and route; monthly letter quota; gateway spend and token budgets; daily spend alarm; AWS budget | `tests/test_gateway.py` budget tests |
+| T6 | Abuse of quotas, model budget or free tier (D) | Rate limits per user and route; monthly letter quota; letter text at most 200,000 characters; gateway spend and token budgets, and at most a quarter of the monthly budget per day; pre-sign-up check: no throwaway mailboxes, new accounts per hour for the whole pool; daily spend alarm; AWS budget | `tests/test_gateway.py` budget tests, `tests/test_signup.py`, `tests/test_security.py` |
 | T7 | Personal data reaches the model provider (I) | On-device OCR; pseudonymization before the model; EU provider with training opt-out confirmed in config | `tests/test_pii.py`, `test_pipeline.py::test_llm_never_sees_recipient_name` |
 | T8 | Personal data in logs (I) | Logs carry ids, routes, counters; validation errors do not echo input; provider errors do not echo bodies | `test_api.py::test_validation_error_does_not_echo_input` |
 | T9 | Database copy or backup leaks (I) | Content is encrypted with per-user AES-256-GCM keys; the record id is the associated data; the KEK is outside the database | `tests/test_crypto.py` |
@@ -43,7 +43,7 @@ an automated test. Review this document when an interface or a processor changes
 
 ## 4. Residual risks
 
-- No WAF (ADR-0002). A large bot attack can use the free quotas. Response: the runbook alarm procedure; WAF is a one-construct upgrade.
+- No WAF (ADR-0002). A large bot attack can use the free quotas, and a sign-up flood makes real people wait for the hourly sign-up limit (there is no per-IP limit). Response: the runbook alarm procedure; WAF is a one-construct upgrade.
 - Names are found in the address block and in greetings, then replaced everywhere. A name that appears only elsewhere (for example a family member in the body text) is not detected. The provider is EU-based and has training turned off.
 - The KEK is an SSM parameter, not a hardware key. Upgrade path: KMS customer-managed keys.
 - An external penetration test has not been done. Do it before scaling beyond the pilot.

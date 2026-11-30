@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     user_daily_token_budget: int = 200_000
     free_letters_per_month: int = 3
     rate_limit_per_minute: int = 30
+    # New accounts per hour for the whole user pool (Cognito pre-sign-up trigger, letterlens.signup).
+    signups_per_hour: int = Field(default=20, ge=1)
 
     # --- Data protection -------------------------------------------------
     default_retention_days: int = 30

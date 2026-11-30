@@ -87,6 +87,26 @@ purpose). The next deploy then fails on the duplicate domain. Before you deploy 
 2. Delete its domain, turn off its deletion protection, and delete it.
 3. Delete the stack in state `ROLLBACK_COMPLETE`.
 
+### Many sign-ups are refused
+
+Metric `SignUpRejected` (property `reason`: `disposable_email` or `signup_limit`). A burst of
+`signup_limit` means many accounts were created in one hour; real people see "try again in an
+hour". Check the new users in the Cognito console. To allow more, set
+`LETTERLENS_SIGNUPS_PER_HOUR` on the SignUpGuard function or as SSM parameter `signups_per_hour`.
+Add a throwaway domain to `backend/src/letterlens/disposable_domains.txt`.
+
+### Cap the API's parallel instances
+
+New AWS accounts may run only 10 Lambda instances at once, and a reservation must leave 10
+unreserved, so the API cannot be capped at that limit. A raise to 1000 was requested on 2026-11-30
+(Service Quotas, Lambda "Concurrent executions", eu-central-1). After AWS approves it:
+
+1. Check: `aws lambda get-account-settings --region eu-central-1 --query AccountLimit.ConcurrentExecutions`
+   shows 1000.
+2. Set `"apiReservedConcurrency": 20` for the stage in `infra/cdk.json`, commit, and deploy.
+
+Setting it while the limit is still 10 makes the deploy fail.
+
 ## Routine tasks
 
 | Task | Frequency | Procedure |

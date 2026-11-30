@@ -27,7 +27,7 @@ class DbContext:
 
 
 class Database:
-    def __init__(self, url: str, max_size: int = 4) -> None:
+    def __init__(self, url: str, max_size: int = 4, open_timeout: float = 15.0) -> None:
         # prepare_threshold=None: Neon's pooler (PgBouncer, transaction mode) does not
         # support server-side prepared statements across transactions.
         self.pool: ConnectionPool[Conn] = ConnectionPool(
@@ -39,10 +39,11 @@ class Database:
             open=False,
         )
         self._opened = False
+        self._open_timeout = open_timeout
 
     def open(self) -> None:
         if not self._opened:
-            self.pool.open(wait=True, timeout=15)
+            self.pool.open(wait=True, timeout=self._open_timeout)
             self._opened = True
 
     def close(self) -> None:
