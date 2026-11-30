@@ -28,6 +28,11 @@ struct SettingsView: View {
                 Picker("Preferred language", selection: $language) {
                     ForEach(model.languages) { Text(verbatim: $0.nativeName).tag($0.code) }
                 }
+                // The app's own language follows this choice, so it applies at once instead of
+                // waiting for "Save" (which stays for the name).
+                .onChange(of: language) { _, newValue in
+                    Task { await applyLanguage(newValue) }
+                }
                 Button {
                     Task {
                         do {
@@ -102,7 +107,7 @@ struct SettingsView: View {
             .listRowBackground(Theme.card)
         }
         .paperBackground()
-        .navigationTitle("Settings")
+        .localizedNavigationTitle("Settings")
         .toast($toast)
         .confirmationDialog("Delete your account and all letters? This cannot be undone.", isPresented: $confirmDelete,
                             titleVisibility: .visible) {
@@ -117,6 +122,24 @@ struct SettingsView: View {
             name = model.me?.displayName ?? ""
             language = model.me?.preferredLanguage ?? "en"
             product = try? await model.store.plusProduct()
+        }
+        .onChange(of: model.me?.preferredLanguage) { _, newValue in
+            if let newValue { language = newValue }
+        }
+    }
+
+    /// Saves a new preferred language and reloads the profile, which switches the app's language.
+    /// Only the language is sent, so a name that is still being typed is not saved by the way.
+    private func applyLanguage(_ code: String) async {
+        let current = model.me?.preferredLanguage ?? "en"
+        guard code != current else { return }
+        do {
+            try await model.api.updateMe(displayName: nil, preferredLanguage: code)
+            await model.loadProfile()
+            toast = Toast(text: "Profile saved")
+        } catch {
+            language = current
+            model.show(error)
         }
     }
 }

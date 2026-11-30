@@ -593,7 +593,7 @@ struct OriginalSheet: View {
             }
             .animation(Motion.snappy, value: showPhoto)
             .paperBackground()
-            .navigationTitle("Original letter")
+            .localizedNavigationTitle("Original letter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !photos.isEmpty {

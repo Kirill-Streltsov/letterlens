@@ -86,3 +86,19 @@ extension Text {
         }
     }
 }
+
+extension View {
+    /// A navigation title in the language of the screen. UIKit draws the title, and a title given as
+    /// a catalog key can keep its old text when only the locale changes (Settings > Preferred
+    /// language); a title resolved to a string changes with the language every time.
+    func localizedNavigationTitle(_ key: String) -> some View { modifier(LocalizedNavigationTitle(key: key)) }
+}
+
+private struct LocalizedNavigationTitle: ViewModifier {
+    @Environment(\.locale) private var locale
+    let key: String
+
+    func body(content: Content) -> some View {
+        content.navigationTitle(L10n.string(key, L10n.language(of: locale)))
+    }
+}

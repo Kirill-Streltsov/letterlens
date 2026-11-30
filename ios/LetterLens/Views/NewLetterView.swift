@@ -49,7 +49,7 @@ struct NewLetterView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .paperBackground()
-        .navigationTitle("New letter")
+        .localizedNavigationTitle("New letter")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

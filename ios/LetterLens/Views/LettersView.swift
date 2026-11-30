@@ -49,7 +49,7 @@ struct LettersView: View {
             .animation(Motion.spring, value: letters)
         }
         .paperBackground()
-        .navigationTitle("My letters")
+        .localizedNavigationTitle("My letters")
         .navigationDestination(for: String.self) { LetterDetailView(letterId: $0) }
         .safeAreaInset(edge: .bottom) {
             if letters?.isEmpty == false {
