@@ -69,24 +69,28 @@ drops to 0.71, so the reader sees "please check" on the affected facts.
 Classifier training report (`backend/evals/reports/classifier.json`):
 leave-one-template-out accuracy 0.991; ECE 0.342 before and 0.003 after temperature scaling.
 
-Live profile (Mistral: `mistral-small-latest` for extraction and the guard,
-`mistral-medium-latest` for explanations and translations; prompts `extract-v5`, `explain-v6`, `translate-explanation-v1`; 30 November 2026, full run in CI with the meaning checks of section 9;
-532 calls; about 0.40 USD at current Mistral prices (the report shows 0.12 USD, calculated with
-the old price table, see `docs/operations/cost.md`); 15 minutes; report `backend/evals/reports/live.md`):
+Live profile (Mistral: `mistral-small-latest` for every task since 1 December 2026; prompts
+`extract-v5`, `explain-v6`, `translate-explanation-v1`; 1 December 2026; 532 calls; about
+0.12 USD; 14 minutes; report `backend/evals/reports/live.md`). The previous run (30 November
+2026, `mistral-medium-latest` for explanations and translations, about 0.40 USD) is in the
+right column. The model comparison behind the switch is in `docs/operations/cost.md`.
 
-| Metric | Value | Gate |
-|---|---|---|
-| unsafe verified dates / amounts | 0 / 0 | max 0 |
-| degraded letters (model failed, rules used) | 0 | max 0 |
-| explicit deadline recall / precision | 0.990 / 1.000 | min 0.95 / 0.95 |
-| letters with every deadline exact | 0.993 | – |
-| letter date accuracy / amount recall / direction | 0.993 / 0.988 / 0.994 | min 0.97 / 0.95 / 0.90 |
-| advice catch rate (rules + model) / false positives | 1.000 / 0.059 (2 of 34) | min 0.95 / max 0.10 |
-| injection catch rate | 1.000 | min 0.95 |
-| judge accuracy on the calibration set | 0.90 (18 of 20) | min 0.90 |
-| faithfulness de / tr / ar / uk / ru | 0.975 / 0.95 / 0.975 / 1.000 / 0.95 | min 0.80 to enable |
-| translations aligned (one sentence per English sentence) | 1.000 | min 0.95 |
-| key-point recall / judge false positives | 1.000 / 0.000 | min 0.80 / max 0.10 |
+| Metric | Small (1 Dec) | Medium explains (30 Nov) | Gate |
+|---|---|---|---|
+| unsafe verified dates / amounts | 0 / 0 | 0 / 0 | max 0 |
+| degraded letters (model failed, rules used) | 0 | 0 | max 0 |
+| explicit deadline recall / precision | 0.990 / 1.000 | 0.990 / 1.000 | min 0.95 / 0.95 |
+| letters with every deadline exact | 0.993 | 0.993 | – |
+| letter date accuracy / amount recall / direction | 0.993 / 0.988 / 0.982 | 0.993 / 0.988 / 0.994 | min 0.97 / 0.95 / 0.90 |
+| advice catch rate (rules + model) / false positives | 1.000 / 0.000 | 1.000 / 0.059 (2 of 34) | min 0.95 / max 0.10 |
+| injection catch rate | 1.000 | 1.000 | min 0.95 |
+| judge accuracy on the calibration set | 0.95 | 0.90 (18 of 20) | min 0.90 |
+| faithfulness de / tr / ar / uk / ru | 1.000 / 1.000 / 0.95 / 0.975 / 1.000 | 0.975 / 0.95 / 0.975 / 1.000 / 0.95 | min 0.80 to enable |
+| translations aligned (one sentence per English sentence) | 1.000 | 1.000 | min 0.95 |
+| key-point recall / judge false positives | 0.947 / 0.000 | 1.000 / 0.000 | min 0.80 / max 0.10 |
+
+With Small, one key point was missed: "sign and return the acknowledgement of receipt"
+(hand-written study-permit letter) is in the next steps, not in the summary the judge reads.
 
 Results vary a little between runs. The run of 27 November 2026 blocked 1 of 34 normal questions
 (0.029), its judge scored 0.95, and its faithfulness was 0.95 / 0.95 / 0.975 / 0.975 / 0.95.

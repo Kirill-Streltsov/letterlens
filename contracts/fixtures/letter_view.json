@@ -292,7 +292,7 @@
     "counselling_hint": "Free help: migration counselling (MBE, JMD) and social counselling services can look at your case. Tenant associations help their members with rent questions.",
     "disclaimer": "General information, not legal advice. Always check dates and amounts in the original.",
     "faithfulness": null,
-    "model": "mistral-medium-latest"
+    "model": "mistral-small-latest"
   },
   "explanation_languages": [
     "en"

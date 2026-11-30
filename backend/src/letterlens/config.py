@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_base_url: str = "https://api.mistral.ai/v1"
     llm_model_extract: str = "mistral-small-latest"
-    llm_model_explain: str = "mistral-medium-latest"
+    llm_model_explain: str = "mistral-small-latest"
     llm_model_guard: str = "mistral-small-latest"
     llm_fallback_models: list[str] = Field(default_factory=lambda: ["mistral-small-latest"])
     llm_timeout_seconds: float = 45.0
