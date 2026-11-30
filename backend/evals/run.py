@@ -173,7 +173,8 @@ class Context:
 
 def run_letter(ctx: Context, letter: SyntheticLetter, steps: tuple[str, ...]) -> PipelineState:
     store = InMemoryStateStore()
-    state = PipelineState(letter_id=letter.id, owner_id="eval", document=to_document(letter))
+    # One reader per letter, as in production: the gateway's daily token budget is per user.
+    state = PipelineState(letter_id=letter.id, owner_id=f"eval-{letter.id}", document=to_document(letter))
     for step in steps:
         state = STEP_FUNCTIONS[step](state, ctx.deps)
     store.save_state(state)
