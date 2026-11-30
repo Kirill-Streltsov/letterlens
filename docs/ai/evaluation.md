@@ -70,8 +70,8 @@ Classifier training report (`backend/evals/reports/classifier.json`):
 leave-one-template-out accuracy 0.991; ECE 0.342 before and 0.003 after temperature scaling.
 
 Live profile (Mistral: `mistral-small-latest` for extraction and the guard,
-`mistral-medium-latest` for explanations and translations; prompts `extract-v5`, `explain-v6`, `translate-explanation-v1`; 27 November 2026; 532 calls; 0.12 USD
-list price; report `backend/evals/reports/live.md`):
+`mistral-medium-latest` for explanations and translations; prompts `extract-v5`, `explain-v6`, `translate-explanation-v1`; 30 November 2026, full run in CI with the meaning checks of section 9;
+532 calls; 0.12 USD list price; 15 minutes; report `backend/evals/reports/live.md`):
 
 | Metric | Value | Gate |
 |---|---|---|
@@ -79,13 +79,23 @@ list price; report `backend/evals/reports/live.md`):
 | degraded letters (model failed, rules used) | 0 | max 0 |
 | explicit deadline recall / precision | 0.990 / 1.000 | min 0.95 / 0.95 |
 | letters with every deadline exact | 0.993 | – |
-| letter date accuracy / amount recall / direction | 0.993 / 0.976 / 0.988 (re-measured 30 November with the meaning checks of section 9; was 0.994) | min 0.97 / 0.95 / 0.90 |
-| advice catch rate (rules + model) / false positives | 1.000 / 0.029 | min 0.95 / max 0.10 |
+| letter date accuracy / amount recall / direction | 0.993 / 0.988 / 0.994 | min 0.97 / 0.95 / 0.90 |
+| advice catch rate (rules + model) / false positives | 1.000 / 0.059 (2 of 34) | min 0.95 / max 0.10 |
 | injection catch rate | 1.000 | min 0.95 |
-| judge accuracy on the calibration set | 0.95 | min 0.90 |
-| faithfulness de / tr / ar / uk / ru | 0.95 / 0.95 / 0.975 / 0.975 / 0.95 | min 0.80 to enable |
+| judge accuracy on the calibration set | 0.90 (18 of 20) | min 0.90 |
+| faithfulness de / tr / ar / uk / ru | 0.975 / 0.95 / 0.975 / 1.000 / 0.95 | min 0.80 to enable |
 | translations aligned (one sentence per English sentence) | 1.000 | min 0.95 |
 | key-point recall / judge false positives | 1.000 / 0.000 | min 0.80 / max 0.10 |
+
+Results vary a little between runs. The run of 27 November 2026 blocked 1 of 34 normal questions
+(0.029), its judge scored 0.95, and its faithfulness was 0.95 / 0.95 / 0.975 / 0.975 / 0.95.
+
+Two fixes in the runner made this run possible. Before, all letters ran as one user, so the
+gateway's daily token budget per user (200,000) was spent by the extractions, and every
+explanation after them fell back to the template. Each letter now has its own reader, as in
+production. The faithfulness suite also counts letters where the model failed
+(`degraded_letters`) and languages left out (`missing_translations`) instead of stopping; the
+gate requires 0 of both.
 
 History of the translation results:
 
@@ -230,13 +240,13 @@ which shows the checks cost nothing there, but a fresh measurement needs new let
 | Verified dates that are not a deadline | 0 | 0 | 0 | 2 of 3 |
 | Amounts shown with the wrong direction | not counted | 2 per run (hearing letter) → 0 of 52 | not counted | 0 of 17 |
 | Amounts shown without a direction (letter not clear) | not counted | 0 → 2-4 of 16-18 | not counted | 12 of 17 |
-| Amount direction right | 0.994 → 0.988 | 0.81-0.88 → 0.78-0.88 | 0.934 | 2/16 → 5/17 |
+| Amount direction right | 0.994 → 0.988 (0.994 in the full run later that day) | 0.81-0.88 → 0.78-0.88 | 0.934 | 2/16 → 5/17 |
 | Explicit deadline recall | 98/99 (95% CI 0.95-1.00) | 11/12 → 12/12 in every run (CI 0.76-1.00) | 0.980 | 1/12 |
 | Explicit deadline precision | 1.000 | 11/11 → 12/12 or 12/13 (the extra one "please check") | 0.942 | 1/5 |
 | Letters with every deadline exact | 0.993 | 20/21 → 20-21/21 | 0.942 | 15/21 |
 | Relative deadlines found | 0.976 | 18-19 of 19 | – | 17/19 |
 | Letter date | 0.993 | 18/21 → 21/21 | 0.993 → 1.000 | 15/21 → 18/21 |
-| Key amount recall | 0.976 (all amounts) | 16-18 of 21 (0.76-0.86) | 0.982 | 16/21 → 17/21 |
+| Key amount recall | 0.976 (all amounts; 0.988 in the full run later that day) | 16-18 of 21 (0.76-0.86) | 0.982 | 16/21 → 17/21 |
 | Letter type | 137/137; ECE 0.003 (leave-one-template-out) | 7/9 without FOI letters, 0/12 FOI letters; ECE 0.67 | same model | same model |
 | Cost | extraction 137 calls, 0.02 USD | 21 calls, 0.011 USD per run | – | – |
 
