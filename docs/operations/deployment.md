@@ -4,7 +4,7 @@ This guide puts LetterLens into production. Do the steps in sequence. Each step
 names the person who does it and the result that you must see.
 
 Time: approximately 90 minutes. Cost: 0 EUR per month for hosting at pilot volume
-(see [cost.md](cost.md)), and 10 EUR once for Mistral prepaid credit (about 3,000
+(see [cost.md](cost.md)), and 10 EUR once for Mistral prepaid credit (about 1,000
 letters). The Apple Developer Program (99 USD per year) is necessary only for
 TestFlight and the App Store.
 

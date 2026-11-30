@@ -70,7 +70,7 @@ uncertain date. Details: [ADR-0006](docs/architecture/adr/0006-model-proposes-co
 <td align="center" width="25%"><h3>0</h3><sub>dates or amounts shown as "verified" that are not in the letter, on every test set (also 0 of 97 injected hallucinations)</sub></td>
 <td align="center" width="25%"><h3>12 of 12</h3><sub>explicit deadlines found in held-out public letters (98 of 99 on the golden set)</sub></td>
 <td align="center" width="25%"><h3>54 of 54</h3><sub>requests for individual legal advice caught; 8 of 8 prompt-injection attempts caught</sub></td>
-<td align="center" width="25%"><h3>≈ 0.003 USD</h3><sub>model cost per letter with Mistral; hosting runs on free tiers (<a href="docs/operations/cost.md">cost model</a>)</sub></td>
+<td align="center" width="25%"><h3>≈ 0.01 USD</h3><sub>model cost per letter with Mistral (0.007 in English, 0.012 with a translation); hosting runs on free tiers (<a href="docs/operations/cost.md">cost model</a>)</sub></td>
 </tr>
 </table>
 
@@ -109,10 +109,10 @@ Reports: [live](backend/evals/reports/live.md), [offline](backend/evals/reports/
 | Retrieval recall@4 | 99.2 % | – | 99.2 % | – |
 | Documents reviewed by a person | 31 ([section 8](docs/ai/evaluation.md#8-real-and-sample-letters)) | 21 ([section 9](docs/ai/evaluation.md#9-held-out-letters-30-november-2026)) | – | – |
 
-Golden set live: full run on 30 November 2026 with the current checks (532 calls, 0.12 USD,
-15 minutes). Results vary a little between runs: on 27 November, 1 of 34 normal questions was
+Golden set live: full run on 30 November 2026 with the current checks (532 calls, about
+0.40 USD at current Mistral prices, 15 minutes). Results vary a little between runs: on 27 November, 1 of 34 normal questions was
 blocked and the judge sorted 19 of 20 calibration pairs correctly.
-Held-out set: 30 November 2026, 21 calls and 0.01 USD per run.
+Held-out set: 30 November 2026, 21 calls and about 0.02 USD per run.
 
 What the held-out letters changed:
 

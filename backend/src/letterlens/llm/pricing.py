@@ -10,8 +10,10 @@ from __future__ import annotations
 
 # model id prefix -> (input USD / 1M tokens, output USD / 1M tokens)
 PRICES: dict[str, tuple[float, float]] = {
-    "mistral-small": (0.10, 0.30),
-    "mistral-medium": (0.40, 2.00),
+    # Checked 30 November 2026 against mistral.ai/pricing. The aliases resolve to
+    # mistral-small-2603 (Small 4) and mistral-medium-2604 (Medium 3.5).
+    "mistral-small": (0.15, 0.60),
+    "mistral-medium": (1.50, 7.50),
     "mistral-large": (2.00, 6.00),
     "mistral-embed": (0.10, 0.0),
     "claude-opus-5-5": (4.00, 20.00),

@@ -71,7 +71,8 @@ leave-one-template-out accuracy 0.991; ECE 0.342 before and 0.003 after temperat
 
 Live profile (Mistral: `mistral-small-latest` for extraction and the guard,
 `mistral-medium-latest` for explanations and translations; prompts `extract-v5`, `explain-v6`, `translate-explanation-v1`; 30 November 2026, full run in CI with the meaning checks of section 9;
-532 calls; 0.12 USD list price; 15 minutes; report `backend/evals/reports/live.md`):
+532 calls; about 0.40 USD at current Mistral prices (the report shows 0.12 USD, calculated with
+the old price table, see `docs/operations/cost.md`); 15 minutes; report `backend/evals/reports/live.md`):
 
 | Metric | Value | Gate |
 |---|---|---|
@@ -248,7 +249,7 @@ which shows the checks cost nothing there, but a fresh measurement needs new let
 | Letter date | 0.993 | 18/21 → 21/21 | 0.993 → 1.000 | 15/21 → 18/21 |
 | Key amount recall | 0.976 (all amounts; 0.988 in the full run later that day) | 16-18 of 21 (0.76-0.86) | 0.982 | 16/21 → 17/21 |
 | Letter type | 137/137; ECE 0.003 (leave-one-template-out) | 7/9 without FOI letters, 0/12 FOI letters; ECE 0.67 | same model | same model |
-| Cost | extraction 137 calls, 0.02 USD | 21 calls, 0.011 USD per run | – | – |
+| Cost (current prices) | extraction 137 calls, about 0.05 USD | 21 calls, about 0.02 USD per run | – | – |
 
 ### What "verified" means now
 
