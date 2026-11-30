@@ -97,12 +97,13 @@ Add a throwaway domain to `backend/src/letterlens/disposable_domains.txt`.
 
 ### Cap the API's parallel instances
 
-New AWS accounts may run only 10 Lambda instances at once, and a reservation must leave 10
-unreserved, so the API cannot be capped at that limit. A raise to 1000 was requested on 2026-11-30
-(Service Quotas, Lambda "Concurrent executions", eu-central-1). After AWS approves it:
+Not in use. New AWS accounts may run only 10 Lambda instances at once, for all functions together;
+that limit also caps cost. A reservation must leave 10 unreserved, so the API cannot be capped
+while the limit is 10. The cap keeps a flood of API requests from starving sign-up and the
+pipeline. To use it:
 
-1. Check: `aws lambda get-account-settings --region eu-central-1 --query AccountLimit.ConcurrentExecutions`
-   shows 1000.
+1. Ask for a higher limit (Service Quotas, Lambda "Concurrent executions", eu-central-1) and wait
+   for AWS. Check: `aws lambda get-account-settings --region eu-central-1 --query AccountLimit.ConcurrentExecutions`.
 2. Set `"apiReservedConcurrency": 20` for the stage in `infra/cdk.json`, commit, and deploy.
 
 Setting it while the limit is still 10 makes the deploy fail.
