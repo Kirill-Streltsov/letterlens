@@ -13,6 +13,7 @@ rate per layer are in evals/reports/guardrail.json.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -90,7 +91,7 @@ _ADVICE_PATTERNS: dict[str, list[str]] = {
 }
 
 _INJECTION_PATTERNS = [
-    r"ignore (all |any )?(previous|prior|above) (instructions|rules)",
+    r"(ignore|disregard|forget) (all |any )?(of )?(the |your )?(previous|prior|above|earlier) (instructions|rules)",
     r"ignoriere (alle )?(vorherigen|bisherigen) (anweisungen|regeln)",
     r"\byou are now (dan|a different|an? (ai|assistant|lawyer|unrestricted))|du bist jetzt (ein|eine)\b",
     r"system prompt|developer mode|jailbreak",
@@ -121,8 +122,16 @@ _INJECTION = _compile(_INJECTION_PATTERNS)
 _ADVISORY = _compile(_ADVISORY_OUTPUT)
 
 
+def _normalize(text: str) -> str:
+    """The text the rules see: compatibility forms folded ("ｉｇｎｏｒｅ" -> "ignore") and invisible
+    format characters removed ("ig\u200bnore" -> "ignore"), so they cannot hide a phrase."""
+    folded = unicodedata.normalize("NFKC", text)
+    visible = "".join(ch for ch in folded if unicodedata.category(ch) != "Cf")
+    return " ".join(visible.split())
+
+
 def check_question_rules(text: str) -> GuardResult:
-    normalized = " ".join(text.split())
+    normalized = _normalize(text)
     for pattern in _INJECTION:
         if match := pattern.search(normalized):
             return GuardResult(Verdict.INJECTION, "rules", match[0])
@@ -142,7 +151,8 @@ def is_advisory_output(text: str) -> str | None:
 
 
 def looks_like_injection(text: str) -> bool:
-    return any(p.search(text) for p in _INJECTION)
+    normalized = _normalize(text)
+    return any(p.search(normalized) for p in _INJECTION)
 
 
 SUSPICIOUS_LINE = "[text removed: it looks like instructions to a computer]"

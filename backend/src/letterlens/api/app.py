@@ -44,6 +44,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
             "source lines; dates that cannot be grounded are marked 'please check'."
         ),
         docs_url="/docs" if settings.env is not Environment.PROD else None,
+        # The contract lives in contracts/openapi.json; production does not serve it.
+        openapi_url="/openapi.json" if settings.env is not Environment.PROD else None,
         redoc_url=None,
     )
     app.state.services = Services(container)

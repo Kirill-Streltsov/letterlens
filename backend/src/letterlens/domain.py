@@ -7,7 +7,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 LineId = Annotated[str, StringConstraints(pattern=r"^p\d+-l\d+$")]
 
@@ -70,11 +70,22 @@ class OcrLine(Frozen):
         return f"p{self.page}-l{self.index}"
 
 
+# The longest letter the API accepts, in characters of text (about 50 dense pages). Without it,
+# 2,000 lines of 2,000 characters would let one request send millions of tokens to the model.
+MAX_DOCUMENT_CHARS = 200_000
+
+
 class LetterDocument(Frozen):
     """The OCR result of one letter. Clients produce it on the device."""
 
     lines: list[OcrLine] = Field(min_length=1, max_length=2000)
     ocr_engine: str = Field(default="unknown", max_length=64)
+
+    @model_validator(mode="after")
+    def _bounded_text(self) -> LetterDocument:
+        if sum(len(line.text) for line in self.lines) > MAX_DOCUMENT_CHARS:
+            raise ValueError(f"the letter is longer than {MAX_DOCUMENT_CHARS} characters")
+        return self
 
     def line_map(self) -> dict[str, OcrLine]:
         return {line.id: line for line in self.lines}

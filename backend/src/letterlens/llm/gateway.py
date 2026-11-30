@@ -46,6 +46,8 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 class UsageLedger(Protocol):
     def month_spend_usd(self) -> float: ...
 
+    def day_spend_usd(self) -> float: ...
+
     def user_tokens_today(self, user_id: str) -> int: ...
 
     def record(self, call: LLMCall) -> None: ...
@@ -57,6 +59,9 @@ class InMemoryLedger:
 
     def month_spend_usd(self) -> float:
         return sum(c.list_price_usd for c in self.calls)
+
+    def day_spend_usd(self) -> float:
+        return self.month_spend_usd()
 
     def user_tokens_today(self, user_id: str) -> int:
         return sum(c.input_tokens + c.output_tokens for c in self.calls if c.user_id == user_id)
@@ -99,6 +104,10 @@ class Gateway:
     def _check_budget(self, user_id: str | None) -> None:
         if self.ledger.month_spend_usd() >= self.settings.monthly_llm_budget_usd:
             raise BudgetExceededError("monthly LLM budget reached")
+        # A burst (for example many new accounts asking questions) may not spend the whole month.
+        daily = self.settings.monthly_llm_budget_usd * self.settings.daily_llm_budget_share
+        if self.ledger.day_spend_usd() >= daily:
+            raise BudgetExceededError("daily LLM budget reached")
         if user_id and self.ledger.user_tokens_today(user_id) >= self.settings.user_daily_token_budget:
             raise BudgetExceededError("daily token budget for this user reached")
 

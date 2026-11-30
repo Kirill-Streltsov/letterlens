@@ -434,3 +434,23 @@ def test_stripe_subscription_end_downgrades_and_seats_follow_quantity(client: Te
     send("customer.subscription.deleted", {"status": "canceled", "customer": "cus_2", "metadata": seats})
     with services.container.db.session(DbContext.as_system()) as conn:
         assert conn.execute("SELECT seats FROM tenants WHERE id = %s", (tenant,)).fetchone()["seats"] == 0
+
+
+def test_profile_change_shows_at_once_on_every_instance(database_urls: tuple[str, str]) -> None:
+    """Two API instances (two Lambdas): a language saved on one is returned by the other at once.
+
+    The app switches its own language from GET /v1/me right after PATCH /v1/me; a stale cached
+    profile on the other instance kept the old language.
+    """
+    apps = [
+        create_app(Settings(env="test", database_url=database_urls[1], llm_provider="fake")) for _ in range(2)
+    ]
+    try:
+        with TestClient(apps[0]) as first, TestClient(apps[1]) as second:
+            h = user()
+            assert second.get("/v1/me", headers=h).json()["preferred_language"] == "en"  # now cached
+            assert first.patch("/v1/me", json={"preferred_language": "de"}, headers=h).status_code == 204
+            assert second.get("/v1/me", headers=h).json()["preferred_language"] == "de"
+    finally:
+        for app in apps:
+            app.state.services.container.db.close()

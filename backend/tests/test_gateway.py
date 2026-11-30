@@ -129,3 +129,30 @@ def test_strict_schema_is_sent() -> None:
     assert schema is not None
     assert schema["additionalProperties"] is False
     assert set(schema["required"]) == {"category", "rationale"}
+
+
+class _SplitLedger(InMemoryLedger):
+    """Spend so far this month and today, given separately."""
+
+    def __init__(self, month: float, day: float) -> None:
+        super().__init__()
+        self.month, self.day = month, day
+
+    def month_spend_usd(self) -> float:
+        return self.month
+
+    def day_spend_usd(self) -> float:
+        return self.day
+
+
+def test_daily_budget_stops_a_burst_before_the_month_is_spent() -> None:
+    """Many new accounts in one day cannot drain the whole month's model budget."""
+    settings = Settings(env="test", llm_provider="fake", monthly_llm_budget_usd=20.0)
+    assert settings.daily_llm_budget_share == 0.25
+    provider = ScriptedProvider([VALID, VALID])
+    burst = Gateway(provider, settings, _SplitLedger(month=5.0, day=5.0), sleep=lambda _: None)
+    with pytest.raises(BudgetExceededError, match="daily"):
+        call(burst)
+    assert provider.requests == []
+    normal = Gateway(provider, settings, _SplitLedger(month=12.0, day=0.5), sleep=lambda _: None)
+    assert call(normal)

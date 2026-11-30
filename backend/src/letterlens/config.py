@@ -86,6 +86,9 @@ class Settings(BaseSettings):
 
     # --- Budgets and limits ----------------------------------------------
     monthly_llm_budget_usd: float = 20.0
+    # One day may spend at most this share of the monthly budget, so that a burst of abuse
+    # (many new free accounts) cannot use up the whole month's budget in a day.
+    daily_llm_budget_share: float = Field(default=0.25, gt=0, le=1)
     user_daily_token_budget: int = 200_000
     free_letters_per_month: int = 3
     rate_limit_per_minute: int = 30

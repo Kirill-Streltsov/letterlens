@@ -36,9 +36,12 @@ from letterlens.db import DbContext
 from letterlens.db import repo as R
 from letterlens.i18n import languages
 from letterlens.pipeline.runner import EXPLAIN_ONLY
+from letterlens.services.principal import Principal
 
 router = APIRouter(prefix="/v1")
 public = APIRouter()
+
+INVITE_ATTEMPTS_PER_MINUTE = 5
 
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key", max_length=80)]
 
@@ -65,19 +68,24 @@ def me(principal: PrincipalDep, services: ServicesDep) -> MeResponse:
     settings = services.container.settings
     with services.container.db.session(principal.ctx) as conn:
         used = R.letters_this_month(conn, principal.user_id)
+        # Read the profile fresh. The principal comes from a per-instance cache, and a change
+        # saved through another instance (another Lambda) would otherwise show for up to a minute:
+        # a new preferred language, for example, would not switch the app's language.
+        user = R.get_user(conn, principal.user_id) or principal.user
+        current = Principal(principal.identity, user, tuple(R.memberships(conn, principal.user_id)))
     return MeResponse(
-        id=principal.user_id,
-        display_name=principal.user.get("display_name"),
-        preferred_language=principal.user["preferred_language"],
-        plan=principal.plan,
-        plan_expires_at=principal.user.get("plan_expires_at"),
+        id=current.user_id,
+        display_name=current.user.get("display_name"),
+        preferred_language=current.user["preferred_language"],
+        plan=current.plan,
+        plan_expires_at=current.user.get("plan_expires_at"),
         letters_this_month=used,
-        letters_limit=None if principal.plan == "plus" else settings.free_letters_per_month,
+        letters_limit=None if current.plan == "plus" else settings.free_letters_per_month,
         memberships=[
             MembershipInfo(tenant_id=m.tenant_id, tenant_name=m.name, role=m.role)
-            for m in principal.memberships
+            for m in current.memberships
         ],
-        is_platform_admin=principal.is_platform_admin,
+        is_platform_admin=current.is_platform_admin,
         plus_checkout_available=settings.stripe_secret_key is not None and bool(settings.stripe_price_plus),
     )
 
@@ -203,6 +211,11 @@ def ask_question(
 
 @router.post("/invites/redeem", status_code=204, tags=["tenants"])
 def redeem_invite(body: RedeemRequest, principal: PrincipalDep, services: ServicesDep) -> Response:
+    # Codes are random enough that guessing is hopeless; the limit also keeps scripts from
+    # hammering the database with guesses.
+    with services.container.db.session(principal.ctx) as conn:
+        if R.hit_rate_limit(conn, f"{principal.user_id}:invites", INVITE_ATTEMPTS_PER_MINUTE):
+            raise ApiError(429, "rate_limited", "too many attempts, try again in a minute")
     services.tenants.redeem(principal, body.code)
     services.principals.invalidate(principal.identity.sub)
     return Response(status_code=204)
@@ -236,7 +249,12 @@ def appstore_transaction(
 
 @router.post("/billing/appstore/notifications", status_code=204, tags=["billing"])
 async def appstore_notification(request: Request, services: ServicesDep) -> Response:
-    body = await request.json()
+    try:
+        body = await request.json()
+    except ValueError as exc:
+        raise ApiError(400, "invalid_notification", "the body is not JSON") from exc
+    if not isinstance(body, dict):
+        raise ApiError(400, "invalid_notification", "the body is not a JSON object")
     services.billing.appstore_notification(str(body.get("signedPayload", "")))
     return Response(status_code=204)
 

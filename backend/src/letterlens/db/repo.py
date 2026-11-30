@@ -383,6 +383,14 @@ class PgLedger:
             ).fetchone()
         return float(row["usd"]) if row else 0.0
 
+    def day_spend_usd(self) -> float:
+        with self.db.session(DbContext.as_system()) as conn:
+            row = conn.execute(
+                "SELECT coalesce(sum(list_price_usd), 0)::float AS usd FROM llm_calls"
+                " WHERE created_at >= date_trunc('day', now())"
+            ).fetchone()
+        return float(row["usd"]) if row else 0.0
+
     def user_tokens_today(self, user_id: str) -> int:
         with self.db.session(DbContext.as_system()) as conn:
             row = conn.execute(
