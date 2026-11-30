@@ -223,7 +223,8 @@ class LetterLensStack(Stack):
         sign_up_guard = function(
             "SignUpGuard",
             "letterlens.handlers.pre_sign_up",
-            256,
+            # More memory is more CPU: the cold start (imports, SSM, database) must fit in 5 seconds.
+            1024,
             Duration.seconds(5),
             {"LETTERLENS_COGNITO_USER_POOL_ID": ""},
         )

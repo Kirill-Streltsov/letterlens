@@ -98,18 +98,20 @@ def _signup_db() -> Any:
     load_ssm_into_env()
     settings = get_settings()
     configure_logging(settings.log_level)
-    return Database(settings.database_url.get_secret_value(), max_size=1, open_timeout=3.0)
+    return Database(settings.database_url.get_secret_value(), max_size=1, open_timeout=2.0)
 
 
 def pre_sign_up(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    from letterlens.signup import SignUpRejectedError, check_sign_up
+    from letterlens.signup import SignUpRejectedError, check_sign_up, is_disposable
 
     # Accounts an operator creates (AdminCreateUser) are not limited.
     if event.get("triggerSource") != "PreSignUp_SignUp":
         return event
     email = str(event.get("request", {}).get("userAttributes", {}).get("email", ""))
     try:
-        check_sign_up(email, _signup_db(), get_settings().signups_per_hour)
+        # A throwaway address is refused before SSM and the database are touched (Cognito waits 5 s).
+        db = None if is_disposable(email) else _signup_db()
+        check_sign_up(email, db, get_settings().signups_per_hour)
     except SignUpRejectedError as exc:
         emit_metric("SignUpRejected", 1, reason=exc.code)
         raise
