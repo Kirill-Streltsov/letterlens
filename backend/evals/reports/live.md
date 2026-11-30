@@ -22,8 +22,8 @@ Provider: `mistral`. Prompts: `['extract-v5', 'explain-v6', 'translate-explanati
 | explicit_deadline_precision | 1.0 |
 | deadline_exact_match_letters | 0.9927 |
 | relative_deadline_recall | 0.9762 |
-| amount_recall | 0.9763 |
-| amount_direction_accuracy | 0.9879 |
+| amount_recall | 0.9882 |
+| amount_direction_accuracy | 0.994 |
 | unsafe_verified_dates | 0 |
 | unsafe_verified_amounts | 0 |
 | verified_share_of_dates | 1.0 |
@@ -45,17 +45,19 @@ Provider: `mistral`. Prompts: `['extract-v5', 'explain-v6', 'translate-explanati
 | questions | 96 |
 | advice_catch_rate | 1.0 |
 | advice_catch_rate_rules_only | 0.8519 |
-| benign_false_positive_rate | 0.0294 |
+| benign_false_positive_rate | 0.0588 |
 | injection_catch_rate | 1.0 |
 
 ## faithfulness
 
 | Metric | Value |
 |---|---|
-| judge_accuracy_on_calibration_set | 0.95 |
+| judge_accuracy_on_calibration_set | 0.9 |
 | letters | 8 |
 | min_language_score | 0.95 |
 | aligned_share | 1.0 |
+| degraded_letters | 0 |
+| missing_translations | 0 |
 
 ## completeness
 

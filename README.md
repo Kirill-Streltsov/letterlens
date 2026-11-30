@@ -92,25 +92,26 @@ Reports: [live](backend/evals/reports/live.md), [offline](backend/evals/reports/
 | Metric | Golden, live | Held-out, live (3 runs) | Golden, rules | Held-out, rules |
 |---|---|---|---|---|
 | Dates or amounts shown as "verified" that are not in the letter | **0** | **0** (0 of 104 verified amounts) | **0** (also 0 of 97 injected hallucinations) | **0** of 149 |
-| Amount direction right (to pay / to receive) | 98.8 % | 78 % to 88 % (14 of 16 to 18) | 93.4 % | 5 of 17 |
+| Amount direction right (to pay / to receive) | 99.4 % | 78 % to 88 % (14 of 16 to 18) | 93.4 % | 5 of 17 |
 | Amounts shown with the wrong direction | not counted separately | **0** of 52 | not counted separately | 0 of 17 |
 | Amounts shown without a direction (the letter does not say it clearly) | not counted separately | 2 to 4 of 18 | not counted separately | 12 of 17 |
 | Explicit deadline recall | 98 of 99 | 12 of 12 | 98.0 % | 1 of 12 |
 | Explicit deadline precision | 100 % | 12 of 12 to 12 of 13 (the extra date marked "please check") | 94.2 % | 1 of 5 |
 | Letters with every deadline exactly right | 99.3 % | 20 to 21 of 21 | 94.2 % | 15 of 21 |
 | Letter date accuracy | 99.3 % | 21 of 21 | 100 % | 18 of 21 |
-| Amount recall (held-out: amounts to pay or receive) | 97.6 % | 76 % to 86 % (16 to 18 of 21) | 98.2 % | 17 of 21 |
+| Amount recall (held-out: amounts to pay or receive) | 98.8 % | 76 % to 86 % (16 to 18 of 21) | 98.2 % | 17 of 21 |
 | Letter type | 137 of 137; on unseen templates 99.1 %, calibration error 0.003 | 7 of 9 (0 of 12 freedom-of-information replies); calibration error 0.67 | same model | same model |
-| Legal-advice requests caught / normal questions blocked | 54 of 54 / 1 of 34 | – | 85.2 % / 0 % | – |
+| Legal-advice requests caught / normal questions blocked | 54 of 54 / 2 of 34 | – | 85.2 % / 0 % | – |
 | Prompt-injection attempts caught | 8 of 8 | – | 8 of 8 | – |
-| Translation faithfulness (judge, per language) | 0.95 to 0.975; judge accuracy 19 of 20 | – | – | – |
+| Translation faithfulness (judge, per language) | 0.95 to 1.0; judge accuracy 18 of 20 | – | – | – |
 | Translations with one sentence per English sentence | 40 of 40 | – | – | – |
-| Key points in the summary (5 hand-written letters) | 19 of 19 in the last run (17 to 18 of 19 in earlier runs) | – | – | – |
+| Key points in the summary (5 hand-written letters) | 19 of 19 (17 to 18 of 19 in some earlier runs) | – | – | – |
 | Retrieval recall@4 | 99.2 % | – | 99.2 % | – |
 | Documents reviewed by a person | 31 ([section 8](docs/ai/evaluation.md#8-real-and-sample-letters)) | 21 ([section 9](docs/ai/evaluation.md#9-held-out-letters-30-november-2026)) | – | – |
 
-Golden set live: extraction re-measured on 30 November 2026 with the current checks
-(137 calls, 0.02 USD); the other rows are from 27 November 2026 (532 calls, 0.12 USD).
+Golden set live: full run on 30 November 2026 with the current checks (532 calls, 0.12 USD,
+15 minutes). Results vary a little between runs: on 27 November, 1 of 34 normal questions was
+blocked and the judge sorted 19 of 20 calibration pairs correctly.
 Held-out set: 30 November 2026, 21 calls and 0.01 USD per run.
 
 What the held-out letters changed:
@@ -201,7 +202,7 @@ More: [docs/development.md](docs/development.md).
 
 ```bash
 make lint   # ruff, mypy --strict, eslint, tsc
-make test   # 213 backend tests (with RLS isolation), 12 infra assertions, 40 web tests
+make test   # 201 backend tests (with RLS isolation), 12 infra assertions, 37 web tests
 make eval   # offline gate and fault-injection gate
 cd ios/Packages/LetterLensCore && swift test   # 43 Swift core and API contract tests
 ```

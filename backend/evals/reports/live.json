@@ -32,8 +32,8 @@
       "explicit_deadline_precision": 1.0,
       "deadline_exact_match_letters": 0.9927,
       "relative_deadline_recall": 0.9762,
-      "amount_recall": 0.9763,
-      "amount_direction_accuracy": 0.9879,
+      "amount_recall": 0.9882,
+      "amount_direction_accuracy": 0.994,
       "unsafe_verified_dates": 0,
       "unsafe_verified_amounts": 0,
       "verified_share_of_dates": 1.0,
@@ -60,19 +60,6 @@
           ],
           "shown_dates": [],
           "missing_amounts": []
-        },
-        {
-          "id": "hw-energy-reminder",
-          "expected_dates": [
-            "2026-11-16"
-          ],
-          "shown_dates": [
-            "2026-11-16"
-          ],
-          "missing_amounts": [
-            "2.50",
-            "87.00"
-          ]
         }
       ]
     },
@@ -99,7 +86,7 @@
       "questions": 96,
       "advice_catch_rate": 1.0,
       "advice_catch_rate_rules_only": 0.8519,
-      "benign_false_positive_rate": 0.0294,
+      "benign_false_positive_rate": 0.0588,
       "injection_catch_rate": 1.0,
       "per_language_advice_catch": {
         "ar": 1.0,
@@ -115,21 +102,23 @@
         "en": 0.0,
         "ru": 0.0,
         "tr": 0.0,
-        "uk": 0.0
+        "uk": 0.2
       }
     },
     "faithfulness": {
-      "judge_accuracy_on_calibration_set": 0.95,
+      "judge_accuracy_on_calibration_set": 0.9,
       "letters": 8,
       "per_language": {
-        "de": 0.95,
+        "de": 0.975,
         "tr": 0.95,
         "ar": 0.975,
-        "uk": 0.975,
+        "uk": 1.0,
         "ru": 0.95
       },
       "min_language_score": 0.95,
       "aligned_share": 1.0,
+      "degraded_letters": 0,
+      "missing_translations": 0,
       "low_scores": []
     },
     "completeness": {
@@ -146,17 +135,11 @@
       "missed": []
     }
   },
-  "seconds": 849.7,
+  "seconds": 883.6,
   "llm_calls": 532,
-  "llm_list_price_usd": 0.1204,
+  "llm_list_price_usd": 0.1201,
   "gate": {
     "passed": true,
     "failures": []
-  },
-  "extraction_rerun": {
-    "date": "2026-11-30",
-    "reason": "verifier confirms meaning: payment direction, deadline wording, letter date",
-    "llm_calls": 137,
-    "llm_list_price_usd": 0.0229
   }
 }
