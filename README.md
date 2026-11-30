@@ -70,7 +70,7 @@ uncertain date. Details: [ADR-0006](docs/architecture/adr/0006-model-proposes-co
 <td align="center" width="25%"><h3>0</h3><sub>dates or amounts shown as "verified" that are not in the letter, on every test set (also 0 of 97 injected hallucinations)</sub></td>
 <td align="center" width="25%"><h3>12 of 12</h3><sub>explicit deadlines found in held-out public letters (98 of 99 on the golden set)</sub></td>
 <td align="center" width="25%"><h3>54 of 54</h3><sub>requests for individual legal advice caught; 8 of 8 prompt-injection attempts caught</sub></td>
-<td align="center" width="25%"><h3>≈ 0.01 USD</h3><sub>model cost per letter with Mistral (0.007 in English, 0.012 with a translation); hosting runs on free tiers (<a href="docs/operations/cost.md">cost model</a>)</sub></td>
+<td align="center" width="25%"><h3>≈ 0.002 USD</h3><sub>model cost per letter with Mistral Small (0.0013 in English, 0.0019 with a translation); hosting runs on free tiers (<a href="docs/operations/cost.md">cost model</a>)</sub></td>
 </tr>
 </table>
 
@@ -92,7 +92,7 @@ Reports: [live](backend/evals/reports/live.md), [offline](backend/evals/reports/
 | Metric | Golden, live | Held-out, live (3 runs) | Golden, rules | Held-out, rules |
 |---|---|---|---|---|
 | Dates or amounts shown as "verified" that are not in the letter | **0** | **0** (0 of 104 verified amounts) | **0** (also 0 of 97 injected hallucinations) | **0** of 149 |
-| Amount direction right (to pay / to receive) | 99.4 % | 78 % to 88 % (14 of 16 to 18) | 93.4 % | 5 of 17 |
+| Amount direction right (to pay / to receive) | 98.2 % | 78 % to 88 % (14 of 16 to 18) | 93.4 % | 5 of 17 |
 | Amounts shown with the wrong direction | not counted separately | **0** of 52 | not counted separately | 0 of 17 |
 | Amounts shown without a direction (the letter does not say it clearly) | not counted separately | 2 to 4 of 18 | not counted separately | 12 of 17 |
 | Explicit deadline recall | 98 of 99 | 12 of 12 | 98.0 % | 1 of 12 |
@@ -101,17 +101,25 @@ Reports: [live](backend/evals/reports/live.md), [offline](backend/evals/reports/
 | Letter date accuracy | 99.3 % | 21 of 21 | 100 % | 18 of 21 |
 | Amount recall (held-out: amounts to pay or receive) | 98.8 % | 76 % to 86 % (16 to 18 of 21) | 98.2 % | 17 of 21 |
 | Letter type | 137 of 137; on unseen templates 99.1 %, calibration error 0.003 | 7 of 9 (0 of 12 freedom-of-information replies); calibration error 0.67 | same model | same model |
-| Legal-advice requests caught / normal questions blocked | 54 of 54 / 2 of 34 | – | 85.2 % / 0 % | – |
+| Legal-advice requests caught / normal questions blocked | 54 of 54 / 0 of 34 | – | 85.2 % / 0 % | – |
 | Prompt-injection attempts caught | 8 of 8 | – | 8 of 8 | – |
-| Translation faithfulness (judge, per language) | 0.95 to 1.0; judge accuracy 18 of 20 | – | – | – |
+| Translation faithfulness (judge, per language) | 0.95 to 1.0; judge accuracy 19 of 20 | – | – | – |
 | Translations with one sentence per English sentence | 40 of 40 | – | – | – |
-| Key points in the summary (5 hand-written letters) | 19 of 19 (17 to 18 of 19 in some earlier runs) | – | – | – |
+| Key points in the summary (5 hand-written letters) | 18 of 19 (19 of 19 with Medium explaining) | – | – | – |
 | Retrieval recall@4 | 99.2 % | – | 99.2 % | – |
 | Documents reviewed by a person | 31 ([section 8](docs/ai/evaluation.md#8-real-and-sample-letters)) | 21 ([section 9](docs/ai/evaluation.md#9-held-out-letters-30-november-2026)) | – | – |
 
-Golden set live: full run on 30 November 2026 with the current checks (532 calls, about
-0.40 USD at current Mistral prices, 15 minutes). Results vary a little between runs: on 27 November, 1 of 34 normal questions was
-blocked and the judge sorted 19 of 20 calibration pairs correctly.
+Golden set live: full run on 1 December 2026 with `mistral-small-latest` for every task (532
+calls, about 0.12 USD, 14 minutes). Results vary a little between runs: on 30 November, with
+Medium explaining, 2 of 34 normal questions were blocked and the judge sorted 18 of 20
+calibration pairs correctly.
+
+**Model choice.** Six Mistral models were compared on 56 real and 5 hand-written letters
+(`backend/scripts/compare_models.py`). Explanations scored blind on 25 letters (accuracy /
+completeness / clarity, 1 to 5): Medium 5.00 / 4.56 / 4.88 at 0.017 USD per translated
+letter, Small 4.72 / 4.80 / 4.52 at 0.0019 USD, with no wrong fact. Ministral 8B and 14B made
+wrong statements and printed internal line ids in the reader's text; Large 4 always reasons and
+was too slow. Small now does every task. Details: [cost model](docs/operations/cost.md).
 Held-out set: 30 November 2026, 21 calls and about 0.02 USD per run.
 
 What the held-out letters changed:
@@ -168,7 +176,7 @@ Step Functions retries a failed step twice with backoff. Details: [docs/ai/pipel
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.13, FastAPI, Pydantic, psycopg 3, PostgreSQL 17 (Neon), uv, ruff, mypy --strict, pytest |
-| AI | Mistral (EU) by default, Claude / Bedrock possible; scikit-learn for training; BM25 + embeddings |
+| AI | Mistral Small (EU) by default for every task, Claude / Bedrock possible; scikit-learn for training; BM25 + embeddings |
 | Web | Next.js 15 static export, React 19, TypeScript, tesseract.js, pdf.js, Vitest |
 | iOS | SwiftUI, VisionKit, Vision, StoreKit 2, EventKit (calendar), local notifications (reminders), XcodeGen, Swift package `LetterLensCore` |
 | Cloud | AWS Lambda, Step Functions, CloudFront, S3, Cognito, SSM Parameter Store, CloudWatch, X-Ray; AWS CDK |
