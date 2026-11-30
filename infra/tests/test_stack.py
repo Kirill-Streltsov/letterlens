@@ -175,3 +175,47 @@ def test_own_domain_is_optional_and_needs_a_certificate() -> None:
             stage="prod",
             config={**CONFIG, "originVerifySecret": "x", "domainNames": ["a.de"]},
         )
+
+
+def test_csp_sources_use_wildcards_only_in_the_leftmost_label() -> None:
+    """Browsers drop invalid sources and then block the request (the sign-in broke this way)."""
+    from letterlens_infra.stack import content_security_policy
+
+    policy = content_security_policy("eu-central-1")
+    directives = {d.split()[0]: d.split()[1:] for d in policy.split("; ")}
+    hosts = [s for sources in directives.values() for s in sources if s.startswith("https://")]
+    assert hosts
+    for source in hosts:
+        labels = source.removeprefix("https://").split("/")[0].split(".")
+        assert "*" not in "".join(labels[1:]), source
+    connect = directives["connect-src"]
+    assert "https://cognito-idp.eu-central-1.amazonaws.com" in connect
+    assert "https://*.s3.eu-central-1.amazonaws.com" in connect
+
+
+def test_csp_names_the_stack_region(template: Template) -> None:
+    policies = template.find_resources("AWS::CloudFront::ResponseHeadersPolicy")
+    (policy,) = policies.values()
+    csp = policy["Properties"]["ResponseHeadersPolicyConfig"]["SecurityHeadersConfig"][
+        "ContentSecurityPolicy"
+    ]["ContentSecurityPolicy"]
+    rendered = json.dumps(csp)
+    assert "cognito-idp.*" not in rendered
+    assert "AWS::Region" in rendered
+
+
+def test_missing_pages_are_404_not_s3_access_denied(template: Template) -> None:
+    """With s3:ListBucket for CloudFront, S3 answers 404 for /admin and the 404 page is shown."""
+    statements = [
+        st
+        for policy in template.find_resources("AWS::S3::BucketPolicy").values()
+        for st in policy["Properties"]["PolicyDocument"]["Statement"]
+    ]
+    lists = [
+        st
+        for st in statements
+        if "s3:ListBucket" in (st["Action"] if isinstance(st["Action"], list) else [st["Action"]])
+    ]
+    assert len(lists) == 1
+    assert lists[0]["Principal"] == {"Service": "cloudfront.amazonaws.com"}
+    assert "AWS:SourceArn" in json.dumps(lists[0]["Condition"])

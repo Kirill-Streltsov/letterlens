@@ -45,6 +45,24 @@ WEB_DIR = ROOT / "web" / "out"
 PIPELINE_STEPS = ("classify", "extract", "verify", "retrieve")
 
 
+def content_security_policy(region: str) -> str:
+    """The web app's CSP.
+
+    A CSP host may have a wildcard only as its leftmost label ("https://*.example.com"). Browsers
+    drop a source such as "https://cognito-idp.*.amazonaws.com" as invalid and then block the
+    request, so the Cognito and S3 hosts name the region explicitly.
+    """
+    return (
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: "
+        "https://cdn.jsdelivr.net; worker-src 'self' blob:; "
+        f"connect-src 'self' https://*.amazoncognito.com https://cognito-idp.{region}.amazonaws.com "
+        f"https://*.s3.amazonaws.com https://*.s3.{region}.amazonaws.com https://cdn.jsdelivr.net "
+        "https://tessdata.projectnaptha.com; "
+        "img-src 'self' data: blob: https://*.amazonaws.com; style-src 'self' 'unsafe-inline'; "
+        "font-src 'self' data:; frame-ancestors 'none'"
+    )
+
+
 class LetterLensStack(Stack):
     def __init__(
         self, scope: Construct, construct_id: str, *, stage: str, config: dict[str, Any], **kwargs: Any
@@ -340,15 +358,7 @@ class LetterLensStack(Stack):
                     referrer_policy=cloudfront.HeadersReferrerPolicy.NO_REFERRER, override=True
                 ),
                 content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
-                    content_security_policy=(
-                        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: "
-                        "https://cdn.jsdelivr.net; worker-src 'self' blob:; "
-                        "connect-src 'self' https://*.amazoncognito.com https://cognito-idp.*.amazonaws.com "
-                        "https://*.s3.amazonaws.com https://*.s3.*.amazonaws.com https://cdn.jsdelivr.net "
-                        "https://tessdata.projectnaptha.com; "
-                        "img-src 'self' data: blob: https://*.amazonaws.com; style-src 'self' 'unsafe-inline'; "
-                        "font-src 'self' data:; frame-ancestors 'none'"
-                    ),
+                    content_security_policy=content_security_policy(self.region),
                     override=True,
                 ),
             ),
@@ -374,7 +384,13 @@ class LetterLensStack(Stack):
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
             default_root_object="index.html",
             default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.S3BucketOrigin.with_origin_access_control(web_bucket),
+                # LIST lets S3 answer 404 (not 403 "AccessDenied") for a missing page such as
+                # /admin, so the site's 404 page is shown. Listing itself is not reachable: the
+                # rewrite function turns "/" into "/index.html" and query strings are not forwarded.
+                origin=origins.S3BucketOrigin.with_origin_access_control(
+                    web_bucket,
+                    origin_access_levels=[cloudfront.AccessLevel.READ, cloudfront.AccessLevel.LIST],
+                ),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                 response_headers_policy=security_headers,
                 function_associations=[
