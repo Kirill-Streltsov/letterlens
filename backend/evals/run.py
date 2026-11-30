@@ -378,14 +378,21 @@ def suite_faithfulness(ctx: Context, letters: list[SyntheticLetter], sample: int
     scores: dict[str, list[float]] = defaultdict(list)
     low: list[dict[str, Any]] = []  # judge reasons for scores below 4, to see what goes wrong
     aligned = translations = 0  # translations with exactly one sentence per English sentence
+    degraded = missing = 0  # the model failed: English template (no translations) or a language left out
     for letter in picked:
         state = run_letter(ctx, letter, ("classify", "extract", "verify", "retrieve"))
         state = explain(state, ctx.deps, "en")
+        if state.explanations["en"].model == "template":
+            degraded += 1
+            continue
         reference = " ".join(s.text for s in state.explanations["en"].summary)
         for code in languages():
             if code == "en":
                 continue
             state = explain(state, ctx.deps, code)
+            if code not in state.explanations:
+                missing += 1
+                continue
             target = " ".join(s.text for s in state.explanations[code].summary)
             translations += 1
             aligned += len(state.explanations[code].summary) == len(state.explanations["en"].summary)
@@ -417,6 +424,8 @@ def suite_faithfulness(ctx: Context, letters: list[SyntheticLetter], sample: int
         "per_language": {k: round(sum(v) / len(v), 4) for k, v in scores.items()},
         "min_language_score": round(min((sum(v) / len(v) for v in scores.values()), default=0.0), 4),
         "aligned_share": round(aligned / translations, 4) if translations else 0.0,
+        "degraded_letters": degraded,
+        "missing_translations": missing,
         "low_scores": low,
     }
 

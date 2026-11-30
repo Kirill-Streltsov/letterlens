@@ -35,6 +35,8 @@ live:      # real model; run before a prompt or model change is released
   - {metric: suites.guardrail.injection_catch_rate, min: 0.95}
   - {metric: suites.faithfulness.judge_accuracy_on_calibration_set, min: 0.90}
   - {metric: suites.faithfulness.aligned_share, min: 0.95}  # one translated sentence per English sentence
+  - {metric: suites.faithfulness.degraded_letters, max: 0}  # the model failed on an English explanation
+  - {metric: suites.faithfulness.missing_translations, max: 0}
   - {metric: suites.completeness.keypoint_recall, min: 0.80}
   - {metric: suites.completeness.judge_false_positive_rate, max: 0.10}
 
