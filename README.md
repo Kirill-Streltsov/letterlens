@@ -153,11 +153,12 @@ Step Functions retries a failed step twice with backoff. Details: [docs/ai/pipel
 |---|---|---|
 | Privacy by design | OCR on the device; personal data replaced by placeholders before any model call; AES-256-GCM envelope encryption with a data key per user (account deletion destroys the key); 30-day retention; EU processing | [data protection](docs/security/data-protection.md), `safety/pii.py`, `crypto.py` |
 | Data isolation | PostgreSQL row-level security: each reader sees only their own letters; the application role does not own the tables and cannot bypass RLS | [ADR-0004](docs/architecture/adr/0004-postgres-rls-and-in-memory-retrieval.md), 12 tests in `test_rls.py` |
-| LLM gateway | One interface for Mistral, OpenAI-compatible APIs, Anthropic and Bedrock; strict JSON schemas, versioned prompts, retries, fallback models, budgets, a cost ledger without letter text | [ADR-0003](docs/architecture/adr/0003-llm-gateway-and-providers.md), `llm/gateway.py` |
+| LLM gateway | One interface for Mistral, OpenAI-compatible APIs, Anthropic and Bedrock; strict JSON schemas, versioned prompts, retries, fallback models, monthly and daily budgets, a cost ledger without letter text | [ADR-0003](docs/architecture/adr/0003-llm-gateway-and-providers.md), `llm/gateway.py` |
 | Evaluation as a release gate | Offline gate, fault-injection gate (injected hallucinated dates and amounts must never show as verified), live gate against the real model, all in CI | [evaluation](docs/ai/evaluation.md), `backend/evals/` |
 | Classic ML | Letter-type classifier trained with scikit-learn, served without dependencies, temperature-scaled, abstains when unsure | [ADR-0007](docs/architecture/adr/0007-classifier-training-and-serving.md) |
 | Retrieval | Hybrid BM25 + embeddings with reciprocal rank fusion over 27 curated, dated legal passages; every "next step" must cite one | `rag/`, `backend/corpus/` |
 | Legal boundary | A guardrail separates explanation from individual legal advice (§ 2 RDG) and points to free counselling services instead | [RDG boundary](docs/legal/rdg-boundary.md), `safety/guardrail.py` |
+| Abuse protection | Rate limits per user and route; letters capped at 200,000 characters; at most a quarter of the monthly model budget per day; a Cognito pre-sign-up check that refuses throwaway mailboxes and limits new accounts per hour; injection rules that see through invisible and full-width characters | [threat model](docs/security/threat-model.md), `signup.py`, `tests/test_security.py` |
 | Contract-first clients | OpenAPI contract → generated TypeScript client; shared response fixtures tested by the web and Swift clients | [ADR-0008](docs/architecture/adr/0008-client-contract-fixtures.md), `contracts/` |
 | Infrastructure as code | AWS CDK (Python) with cdk-nag checks; GitHub OIDC deploy role, no stored AWS keys; alarms, metrics and tracing | `infra/`, [runbook](docs/operations/runbook.md) |
 | Payments | App Store transactions verified against Apple's root certificate; Stripe webhooks for the web | `billing/` |
@@ -202,9 +203,9 @@ More: [docs/development.md](docs/development.md).
 
 ```bash
 make lint   # ruff, mypy --strict, eslint, tsc
-make test   # 201 backend tests (with RLS isolation), 12 infra assertions, 37 web tests
+make test   # 243 backend tests (with RLS isolation), 17 infra assertions, 38 web tests
 make eval   # offline gate and fault-injection gate
-cd ios/Packages/LetterLensCore && swift test   # 43 Swift core and API contract tests
+cd ios/Packages/LetterLensCore && swift test   # 44 Swift core and API contract tests
 ```
 
 ## Documentation
