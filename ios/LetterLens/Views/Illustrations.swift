@@ -6,6 +6,7 @@ import UIKit
 
 private func clamp01(_ x: Double) -> Double { min(max(x, 0), 1) }
 private func easeOut(_ x: Double) -> Double { let t = clamp01(x); return 1 - pow(1 - t, 3) }
+private func easeInOut(_ x: Double) -> Double { let t = clamp01(x); return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2 }
 private func easeOutBack(_ x: Double) -> Double {
     let t = clamp01(x), c1 = 1.70158, c3 = c1 + 1
     return 1 + c3 * pow(t - 1, 3) + c1 * pow(t - 1, 2)
@@ -106,8 +107,12 @@ struct EnvelopeArt: View {
         ctx.fill(back, with: .color(Theme.paperDeep))
         ctx.stroke(back, with: .color(ink), lineWidth: 4)
 
-        // Letter.
+        // Letter, clipped to the envelope: the part inside the pocket never shows below or through it,
+        // also while it rises out of the envelope.
         var sheet = ctx
+        var inside = Path(CGRect(x: -100, y: -200, width: 440, height: env.minY + radius + 200))
+        inside.addPath(Path(roundedRect: env.insetBy(dx: 2, dy: 2), cornerRadius: radius - 2, style: .circular))
+        sheet.clip(to: inside)
         sheet.translateBy(x: env.midX, y: env.minY + (1 - rise) * 70)
         sheet.rotate(by: .degrees(-5))
         let page = CGRect(x: -58, y: -62, width: 116, height: 112)
@@ -167,25 +172,36 @@ struct ReadingArt: View {
         ctx.fill(shape, with: .color(Theme.card))
         ctx.stroke(shape, with: .color(Theme.ink.opacity(0.85)), lineWidth: 2.5)
 
-        let perRow = 1.1
+        // Each line: the lens reads it from left to right, then glides to the start of the next line.
+        // After the last line it glides back to the top while the marks fade, and the cycle starts again.
+        let read = 1.0, glide = 0.45
+        let perRow = read + glide
         let cycle = perRow * Double(rows.count)
         let local = t.truncatingRemainder(dividingBy: cycle)
-        let current = Int(local / perRow)
-        let progress = easeOut((local - Double(current) * perRow) / (perRow * 0.85))
+        let current = min(Int(local / perRow), rows.count - 1)
+        let phase = local - Double(current) * perRow
+        let progress = CGFloat(easeInOut(phase / read))
+        let move = CGFloat(easeInOut((phase - read) / glide))
+        let last = current == rows.count - 1
+        let fade = last ? 1 - move : 1
         let left = page.minX + 16, full = page.width - 32
-        var lensPoint = CGPoint(x: left, y: 0)
+        func rowY(_ i: Int) -> CGFloat { page.minY + 22 + CGFloat(i) * 22 }
         for (i, fraction) in rows.enumerated() {
-            let y = page.minY + 22 + CGFloat(i) * 22
+            let y = rowY(i)
             let w = full * fraction
             let done: CGFloat = i < current ? 1 : (i == current ? progress : 0)
             if done > 0 {
                 ctx.fill(Path(roundedRect: CGRect(x: left - 5, y: y - 6, width: (w + 10) * done, height: 13), cornerRadius: 4),
-                         with: .color(i == current ? Theme.highlighter : Theme.markerSoft))
+                         with: .color((i == current ? Theme.highlighter : Theme.markerSoft).opacity(fade)))
             }
             ctx.fill(Path(roundedRect: CGRect(x: left, y: y - 2.5, width: w, height: 5), cornerRadius: 2.5),
-                     with: .color(i <= current ? Theme.ink.opacity(0.75) : Theme.line))
-            if i == current { lensPoint = CGPoint(x: left + w * done, y: y) }
+                     with: .color(i <= current && fade > 0.5 ? Theme.ink.opacity(0.75) : Theme.line))
         }
+        let end = CGPoint(x: left + full * rows[current] * progress, y: rowY(current))
+        let next = CGPoint(x: left, y: rowY(last ? 0 : current + 1))
+        // A slight lift on the way, like a hand moving the lens, instead of a straight slide.
+        let lift = sin(move * .pi) * 6
+        let lensPoint = CGPoint(x: end.x + (next.x - end.x) * move, y: end.y + (next.y - end.y) * move - lift)
         var lens = ctx
         lens.translateBy(x: lensPoint.x + 6, y: lensPoint.y + 10)
         drawLens(lens, center: .zero, radius: 17, line: 3)

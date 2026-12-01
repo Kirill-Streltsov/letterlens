@@ -37,19 +37,7 @@ struct SignInView: View {
                 }
                 .rise(0)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Official post,")
-                    HStack(spacing: 0) {
-                        Text("in ")
-                        Text("plain words").markerSweep(delay: 0.7)
-                        Text(".")
-                    }
-                }
-                .font(Theme.title(40))
-                .foregroundStyle(Theme.ink)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                .rise(0.1)
+                WelcomeHeadline().rise(0.1)
 
                 LetterDemo().padding(.horizontal, 4).rise(0.25)
 
@@ -98,6 +86,41 @@ struct SignInView: View {
         }
         .paperBackground()
         .sensoryFeedback(.impact(weight: .light), trigger: path) { _, new in !new.isEmpty }
+    }
+}
+
+/// "Official post, in plain words." with "plain words" marked. The marked words stay on one line (a
+/// highlighter stroke over a wrapped phrase looks broken), so the whole headline steps down in size until
+/// the longest line fits. The words around the mark come from the format key "in %@.", whose translation
+/// is never empty: an empty translation falls back to the English key ("in " showed in Russian).
+private struct WelcomeHeadline: View {
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        let parts = L10n.string("in %@.", L10n.language(of: locale)).components(separatedBy: "%@")
+        let before = parts.first ?? "", after = parts.count > 1 ? parts[1] : ""
+        ViewThatFits(in: .horizontal) {
+            ForEach([40, 36, 32, 28] as [CGFloat], id: \.self) { size in
+                lines(size, before: before, after: after).fixedSize(horizontal: true, vertical: false)
+            }
+            lines(26, before: before, after: after)
+        }
+        .foregroundStyle(Theme.ink)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func lines(_ size: CGFloat, before: String, after: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Official post,")
+            HStack(spacing: 0) {
+                if !before.isEmpty { Text(verbatim: before) }
+                Text("plain words").markerSweep(delay: 0.7)
+                if !after.isEmpty { Text(verbatim: after) }
+            }
+        }
+        .font(Theme.title(size))
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

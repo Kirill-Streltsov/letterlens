@@ -95,7 +95,18 @@ struct SettingsView: View {
             Section("Your data") {
                 Label("Letters are deleted automatically after 30 days. Photos never leave this iPhone.", systemImage: "lock.shield")
                     .font(.callout).foregroundStyle(Theme.inkSoft)
+                // The dialog sits on the button, so on iOS 26 its popover points at the button tapped
+                // (on the Form it points at the top of the screen).
                 Button("Delete my account and all letters", role: .destructive) { confirmDelete = true }
+                    .confirmationDialog("Delete your account and all letters? This cannot be undone.", isPresented: $confirmDelete,
+                                        titleVisibility: .visible) {
+                        Button("Delete account", role: .destructive) {
+                            Task {
+                                try? await model.api.deleteAccount()
+                                await model.signOut()
+                            }
+                        }
+                    }
             }
             .listRowBackground(Theme.card)
 
@@ -109,15 +120,6 @@ struct SettingsView: View {
         .paperBackground()
         .localizedNavigationTitle("Settings")
         .toast($toast)
-        .confirmationDialog("Delete your account and all letters? This cannot be undone.", isPresented: $confirmDelete,
-                            titleVisibility: .visible) {
-            Button("Delete account", role: .destructive) {
-                Task {
-                    try? await model.api.deleteAccount()
-                    await model.signOut()
-                }
-            }
-        }
         .task {
             name = model.me?.displayName ?? ""
             language = model.me?.preferredLanguage ?? "en"
