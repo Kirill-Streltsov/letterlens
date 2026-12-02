@@ -89,6 +89,15 @@ struct SettingsView: View {
                 Button("Restore purchases") { Task { try? await model.store.restore() } }
             } header: {
                 Text("Plan")
+            } footer: {
+                // Subscription terms and links that App Review requires next to the purchase (3.1.2).
+                VStack(alignment: .leading, spacing: 8) {
+                    if model.me?.plan != "plus", product != nil {
+                        Text("Plus renews automatically every month at the price shown until you cancel it. Cancel at least 24 hours before the end of the period in your Apple ID settings under Subscriptions.")
+                    }
+                    LegalLinks()
+                }
+                .padding(.top, 4)
             }
             .listRowBackground(Theme.card)
 

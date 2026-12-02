@@ -15,6 +15,9 @@ struct NewLetterView: View {
     @State private var working: String?
     @State private var idempotencyKey = UUID().uuidString
     @State private var showAllLines = false
+    @State private var askAIConsent = false
+    /// Permission to send letter text to the AI provider, asked once (App Review 5.1.2(i)).
+    @AppStorage("aiConsentGiven") private var aiConsentGiven = false
     @FocusState private var editorFocused: Bool
     @Namespace private var chips
 
@@ -38,7 +41,7 @@ struct NewLetterView: View {
                 step(2, "Explain in").rise(0.15)
                 languageChips.rise(0.2)
 
-                Label("Text recognition runs on this iPhone, and the photo stays here. Only the text is sent, processed in the EU and deleted after 30 days.",
+                Label("Text recognition runs on this iPhone, and the photo stays here. Only the text is sent. It is processed in the EU by LetterLens and our AI provider Mistral AI, and deleted after 30 days.",
                       systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(Theme.inkSoft)
                     .padding(.top, 4)
@@ -58,7 +61,9 @@ struct NewLetterView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button { Task { await submit() } } label: {
+            Button {
+                if aiConsentGiven { Task { await submit() } } else { askAIConsent = true }
+            } label: {
                 Label("Explain this letter", systemImage: "sparkle.magnifyingglass")
             }
             .buttonStyle(InkButtonStyle())
@@ -85,6 +90,10 @@ struct NewLetterView: View {
             }, onCancel: { showScanner = false })
             .ignoresSafeArea()
         }
+        .modifier(AIConsentAlert(isPresented: $askAIConsent) {
+            aiConsentGiven = true
+            Task { await submit() }
+        })
         .onChange(of: photos) { _, items in Task { await loadPhotos(items) } }
         .onAppear { language = model.me?.preferredLanguage ?? "en" }
     }
@@ -334,5 +343,20 @@ private extension UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in draw(at: .zero) }.cgImage
+    }
+}
+
+/// Asks once for permission to send letter text to the AI provider (App Review 5.1.2(i)).
+private struct AIConsentAlert: ViewModifier {
+    @Binding var isPresented: Bool
+    let allow: () -> Void
+
+    func body(content: Content) -> some View {
+        content.alert("Send the letter text to our AI provider?", isPresented: $isPresented) {
+            Button("Allow", action: allow)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("To write the explanation, LetterLens sends the recognized text of your letter (not the photo) to Mistral AI in the EU. Names, addresses and ID numbers are replaced first. The text is not used to train AI models. You can read more in the Privacy Policy.")
+        }
     }
 }

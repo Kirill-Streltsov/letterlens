@@ -21,6 +21,10 @@ struct AppConfig {
     }()
 
     var usesDevAuth: Bool { !devUser.isEmpty }
+
+    /// The web site is served from the same CloudFront origin as the API (web/src/app/privacy, terms).
+    var privacyURL: URL { apiBaseURL.appending(path: "privacy/") }
+    var termsURL: URL { apiBaseURL.appending(path: "terms/") }
 }
 
 @MainActor

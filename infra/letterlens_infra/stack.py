@@ -152,6 +152,8 @@ class LetterLensStack(Stack):
             "LETTERLENS_LLM_MODEL_GUARD": config["llmModelGuard"],
             "LETTERLENS_MONTHLY_LLM_BUDGET_USD": str(config["monthlyLlmBudgetUsd"]),
             "LETTERLENS_DEFAULT_RETENTION_DAYS": "30",
+            # Production also accepts Sandbox transactions, for App Review and TestFlight.
+            "LETTERLENS_APPSTORE_ENVIRONMENT": "Production" if prod else "Sandbox",
             "POWERTOOLS_SERVICE_NAME": "letterlens",
         }
         code = lambda_.Code.from_asset(str(LAMBDA_DIR))

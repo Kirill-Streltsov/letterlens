@@ -13,6 +13,7 @@
 		3976A65A10E24F390B3101FC /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4061B5F7F3F31DE63E29C6EF /* L10n.swift */; };
 		39A5EFEEA89FAA2E8A73BAF6 /* DeviceServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94F48A1AE1FEBDCC4D894DFB /* DeviceServices.swift */; };
 		42D9A83FEA182E65F654BF3A /* Illustrations.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C12322C830073ED6EC89B7 /* Illustrations.swift */; };
+		525863F76896850EB3D4400D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8F7E6D24C891293BC0D63CE3 /* PrivacyInfo.xcprivacy */; };
 		550F2E27C993146B8ED256CF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64805763CDAC9EC329EF9F9A /* AppModel.swift */; };
 		55F34A191E84AF4442EA1C4B /* LetterLensApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F79B60AB04D1490A02F3B02 /* LetterLensApp.swift */; };
 		5C5B3177FFE11339A99C722C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AD1AAFA2468B079AEC827A /* SettingsView.swift */; };
@@ -40,6 +41,7 @@
 		64805763CDAC9EC329EF9F9A /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		7F79B60AB04D1490A02F3B02 /* LetterLensApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterLensApp.swift; sourceTree = "<group>"; };
 		7FAF15545DC7216F18D2C102 /* LetterLensCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LetterLensCore; path = Packages/LetterLensCore; sourceTree = SOURCE_ROOT; };
+		8F7E6D24C891293BC0D63CE3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		94F48A1AE1FEBDCC4D894DFB /* DeviceServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceServices.swift; sourceTree = "<group>"; };
 		B4C12322C830073ED6EC89B7 /* Illustrations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Illustrations.swift; sourceTree = "<group>"; };
 		BE06B20FB1A35F173C14E4D0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -149,6 +151,7 @@
 				F909FC77F12F165290294A1B /* Assets.xcassets */,
 				1404D13E13736180C1117517 /* LetterLens.storekit */,
 				C77227DBEE85ED2F5D0B17C0 /* Localizable.xcstrings */,
+				8F7E6D24C891293BC0D63CE3 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -222,6 +225,7 @@
 				6437D627DC38826773E8A43B /* Assets.xcassets in Resources */,
 				A1C8AE8361301EA10069AE47 /* LetterLens.storekit in Resources */,
 				7238CDEB75E4C1D257198D44 /* Localizable.xcstrings in Resources */,
+				525863F76896850EB3D4400D /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

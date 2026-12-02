@@ -76,6 +76,7 @@ struct SignInView: View {
                         .buttonStyle(InkButtonStyle(kind: .ghost))
                 }
                 Text("General information, not legal advice.").font(.footnote).foregroundStyle(Theme.inkFaint)
+                LegalLinks()
             }
             .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 8)
             .background {
@@ -533,8 +534,17 @@ private struct AuthForm: View {
 
     @ViewBuilder private var links: some View {
         switch flow.step {
-        case .signIn, .signUp:
+        case .signIn:
             EmptyView()
+        case .signUp:
+            // Consent to the terms and disclosure of the AI provider (App Review 5.1.1, 5.1.2).
+            VStack(alignment: .leading, spacing: 8) {
+                Text("By creating an account, you agree to the Terms of Use and the Privacy Policy. To write the explanation, the text of your letters is processed by our AI provider Mistral AI in the EU.")
+                    .font(.footnote).foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                LegalLinks()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         default:
             Button {
                 flow.password = ""

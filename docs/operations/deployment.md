@@ -208,6 +208,9 @@ Result: `languages.yaml` marks each language `enabled` or `experimental`.
 6. Select your team in **Signing & Capabilities**. Add the capability **In-App Purchase**.
 7. Select **Product > Archive**, then **Distribute App > TestFlight**.
 
+For the App Store release (listing, privacy answers, subscription, review notes), follow
+[app-store-release.md](app-store-release.md).
+
 To run the app against your local API, use the Debug configuration. It uses
 `http://localhost:8000` and the demo user. Start the API with `make api`.
 

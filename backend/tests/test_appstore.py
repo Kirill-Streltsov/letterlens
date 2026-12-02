@@ -135,3 +135,22 @@ def test_real_apple_root_is_bundled() -> None:
 
     root = x509.load_der_x509_certificate(ROOT_CERT.read_bytes())
     assert root.fingerprint(hashes.SHA256()).hex().upper().startswith("63343ABFB89A6A03")
+
+
+def test_production_also_accepts_sandbox_for_app_review() -> None:
+    for env in ("Production", "Sandbox"):
+        ent = entitlement_from_transaction(
+            {**TX, "environment": env}, "app.letterlens.ios", "app.letterlens.plus.monthly", "Production", NOW
+        )
+        assert ent.active
+
+
+def test_sandbox_server_rejects_production_transactions() -> None:
+    with pytest.raises(AppStoreVerificationError, match="environment"):
+        entitlement_from_transaction(
+            {**TX, "environment": "Production"},
+            "app.letterlens.ios",
+            "app.letterlens.plus.monthly",
+            "Sandbox",
+            NOW,
+        )

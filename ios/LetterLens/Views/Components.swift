@@ -302,3 +302,21 @@ struct ToastModifier: ViewModifier {
 extension View {
     func toast(_ toast: Binding<Toast?>) -> some View { modifier(ToastModifier(toast: toast)) }
 }
+
+/// "Privacy Policy · Terms of Use". App Review asks for both next to sign-up and the subscription.
+struct LegalLinks: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Link("Privacy Policy", destination: model.config.privacyURL)
+            Text(verbatim: "·").accessibilityHidden(true)
+            Link("Terms of Use", destination: model.config.termsURL)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(Theme.inkSoft)
+        .tint(Theme.ink)
+    }
+}

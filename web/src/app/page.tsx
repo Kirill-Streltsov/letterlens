@@ -55,6 +55,10 @@ export default function Landing() {
             </article>
           ))}
         </section>
+        <p className="faint" style={{ margin: "40px 0 32px" }}>
+          <Link href="/privacy/">Privacy Policy</Link> · <Link href="/terms/">Terms of Use</Link> ·{" "}
+          <Link href="/support/">Support</Link>
+        </p>
       </main>
     </>
   );

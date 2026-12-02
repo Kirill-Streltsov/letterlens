@@ -110,7 +110,10 @@ def entitlement_from_transaction(
         raise AppStoreVerificationError("wrong bundle id")
     if tx.get("productId") != product_id:
         raise AppStoreVerificationError("unknown product")
-    if tx.get("environment") != environment:
+    # App Review buys with sandbox accounts against the production app and server, so a
+    # Production server also accepts Sandbox transactions (as Apple recommends).
+    accepted = {environment, "Sandbox"} if environment == "Production" else {environment}
+    if tx.get("environment") not in accepted:
         raise AppStoreVerificationError("wrong environment")
     expires_ms = tx.get("expiresDate")
     expires = datetime.fromtimestamp(expires_ms / 1000, UTC) if expires_ms else None

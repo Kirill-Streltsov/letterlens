@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "." : {
-      "shouldTranslate" : false
-    },
     "·" : {
       "shouldTranslate" : false
     },
@@ -5356,41 +5353,6 @@
         }
       }
     },
-    "Text recognition runs on this iPhone, and the photo stays here. Only the text is sent, processed in the EU and deleted after 30 days." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يتم التعرف على النص على هذا الـ iPhone، وتبقى الصورة عليه. يُرسل النص فقط، ويُعالج داخل الاتحاد الأوروبي ويُحذف بعد 30 يومًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Texterkennung läuft auf diesem iPhone, und das Foto bleibt hier. Nur der Text wird gesendet, in der EU verarbeitet und nach 30 Tagen gelöscht."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Текст распознаётся на этом iPhone, и фото остаётся здесь. Отправляется только текст, он обрабатывается в ЕС и удаляется через 30 дней."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Metin tanıma bu iPhone'da çalışır ve fotoğraf burada kalır. Yalnızca metin gönderilir, AB'de işlenir ve 30 gün sonra silinir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Текст розпізнається на цьому iPhone, і фото залишається тут. Надсилається лише текст, він обробляється в ЄС і видаляється через 30 днів."
-          }
-        }
-      }
-    },
     "Text recognition runs on this iPhone; letters are deleted after 30 days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6293,6 +6255,278 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ваше ім'я (необов'язково)"
+          }
+        }
+      }
+    },
+    "Privacy Policy" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سياسة الخصوصية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzerklärung"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Политика конфиденциальности"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik Politikası"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Політика конфіденційності"
+          }
+        }
+      }
+    },
+    "Terms of Use" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شروط الاستخدام"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsbedingungen"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Условия использования"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım Koşulları"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Умови використання"
+          }
+        }
+      }
+    },
+    "Plus renews automatically every month at the price shown until you cancel it. Cancel at least 24 hours before the end of the period in your Apple ID settings under Subscriptions." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتجدد Plus تلقائيًا كل شهر بالسعر المعروض حتى تلغيه. ألغِ الاشتراك قبل 24 ساعة على الأقل من نهاية الفترة في إعدادات Apple ID ضمن «الاشتراكات»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus verlängert sich automatisch jeden Monat zum angezeigten Preis, bis Sie kündigen. Kündigen Sie spätestens 24 Stunden vor Ende des Zeitraums in Ihren Apple-ID-Einstellungen unter „Abonnements“."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus автоматически продлевается каждый месяц по указанной цене, пока вы его не отмените. Отмените не позднее чем за 24 часа до конца периода в настройках Apple ID в разделе «Подписки»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus, iptal edene kadar her ay gösterilen fiyattan otomatik olarak yenilenir. Dönem bitmeden en az 24 saat önce Apple Kimliği ayarlarınızda „Abonelikler“ bölümünden iptal edin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus автоматично поновлюється щомісяця за вказаною ціною, доки ви його не скасуєте. Скасуйте щонайменше за 24 години до кінця періоду в налаштуваннях Apple ID у розділі «Підписки»."
+          }
+        }
+      }
+    },
+    "By creating an account, you agree to the Terms of Use and the Privacy Policy. To write the explanation, the text of your letters is processed by our AI provider Mistral AI in the EU." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بإنشاء حساب، فإنك توافق على شروط الاستخدام وسياسة الخصوصية. لكتابة الشرح، يعالج مزوّد الذكاء الاصطناعي لدينا Mistral AI نص رسائلك داخل الاتحاد الأوروبي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Erstellen eines Kontos stimmen Sie den Nutzungsbedingungen und der Datenschutzerklärung zu. Für die Erklärung wird der Text Ihrer Briefe von unserem KI-Anbieter Mistral AI in der EU verarbeitet."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создавая аккаунт, вы соглашаетесь с Условиями использования и Политикой конфиденциальности. Чтобы написать объяснение, текст ваших писем обрабатывает наш поставщик ИИ Mistral AI в ЕС."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap oluşturarak Kullanım Koşulları’nı ve Gizlilik Politikası’nı kabul etmiş olursunuz. Açıklamayı yazmak için mektuplarınızın metni, yapay zekâ sağlayıcımız Mistral AI tarafından AB’de işlenir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створюючи акаунт, ви погоджуєтеся з Умовами використання та Політикою конфіденційності. Щоб написати пояснення, текст ваших листів обробляє наш постачальник ШІ Mistral AI в ЄС."
+          }
+        }
+      }
+    },
+    "Text recognition runs on this iPhone, and the photo stays here. Only the text is sent. It is processed in the EU by LetterLens and our AI provider Mistral AI, and deleted after 30 days." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعمل التعرّف على النص على هذا الـ iPhone، وتبقى الصورة هنا. يُرسل النص فقط. تعالجه LetterLens ومزوّد الذكاء الاصطناعي لدينا Mistral AI داخل الاتحاد الأوروبي، ويُحذف بعد 30 يومًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Texterkennung läuft auf diesem iPhone, und das Foto bleibt hier. Nur der Text wird gesendet. Er wird in der EU von LetterLens und unserem KI-Anbieter Mistral AI verarbeitet und nach 30 Tagen gelöscht."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознавание текста работает на этом iPhone, а фото остаётся здесь. Отправляется только текст. Его обрабатывают в ЕС LetterLens и наш поставщик ИИ Mistral AI, и он удаляется через 30 дней."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin tanıma bu iPhone’da çalışır ve fotoğraf burada kalır. Yalnızca metin gönderilir. Metin AB’de LetterLens ve yapay zekâ sağlayıcımız Mistral AI tarafından işlenir ve 30 gün sonra silinir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розпізнавання тексту працює на цьому iPhone, а фото залишається тут. Надсилається лише текст. Його обробляють у ЄС LetterLens і наш постачальник ШІ Mistral AI, і він видаляється через 30 днів."
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماح"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin ver"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволити"
+          }
+        }
+      }
+    },
+    "Send the letter text to our AI provider?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد إرسال نص الرسالة إلى مزوّد الذكاء الاصطناعي لدينا؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Text des Briefs an unseren KI-Anbieter senden?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправить текст письма нашему поставщику ИИ?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mektup metni yapay zekâ sağlayıcımıza gönderilsin mi?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надіслати текст листа нашому постачальнику ШІ?"
+          }
+        }
+      }
+    },
+    "To write the explanation, LetterLens sends the recognized text of your letter (not the photo) to Mistral AI in the EU. Names, addresses and ID numbers are replaced first. The text is not used to train AI models. You can read more in the Privacy Policy." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لكتابة الشرح، ترسل LetterLens النص المُتعرَّف عليه من رسالتك (وليس الصورة) إلى Mistral AI داخل الاتحاد الأوروبي. تُستبدل الأسماء والعناوين وأرقام التعريف أولًا. لا يُستخدم النص لتدريب نماذج الذكاء الاصطناعي. المزيد في سياسة الخصوصية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die Erklärung sendet LetterLens den erkannten Text Ihres Briefs (nicht das Foto) an Mistral AI in der EU. Namen, Adressen und Kennnummern werden vorher ersetzt. Der Text wird nicht zum Trainieren von KI-Modellen verwendet. Mehr dazu in der Datenschutzerklärung."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы написать объяснение, LetterLens отправляет распознанный текст вашего письма (не фото) в Mistral AI в ЕС. Имена, адреса и идентификационные номера сначала заменяются. Текст не используется для обучения моделей ИИ. Подробнее — в Политике конфиденциальности."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıklamayı yazmak için LetterLens, mektubunuzun tanınan metnini (fotoğrafı değil) AB’deki Mistral AI’a gönderir. Adlar, adresler ve kimlik numaraları önce değiştirilir. Metin yapay zekâ modellerini eğitmek için kullanılmaz. Ayrıntılar Gizlilik Politikası’nda."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб написати пояснення, LetterLens надсилає розпізнаний текст вашого листа (не фото) до Mistral AI в ЄС. Імена, адреси та ідентифікаційні номери спочатку замінюються. Текст не використовується для навчання моделей ШІ. Докладніше — у Політиці конфіденційності."
           }
         }
       }
