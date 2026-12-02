@@ -22,10 +22,9 @@ Contents: [A. Before you start](#a-before-you-start) ·
 
 ## A. Before you start
 
-1. **Fill in your details** in [web/src/lib/legal.ts](../../web/src/lib/legal.ts): your full name, a
-   postal address and a contact email. They appear on the Privacy Policy, Terms of Use and Support
-   pages. GDPR and App Review both need a real, reachable controller. A dedicated address such as
-   `support@…` or a separate Gmail address is fine.
+1. **Your details** are in [web/src/lib/legal.ts](../../web/src/lib/legal.ts) (Kirill Streltsov,
+   Saarbrücker Straße 21, 44135 Dortmund, krlsrlsv@gmail.com). They appear on the Privacy Policy,
+   Terms of Use and Support pages. If you move or change the contact address, change them there.
 2. **Deploy backend, infra and web** (deployment.md steps for CDK and the web site). This ships:
    - `/privacy/`, `/terms/`, `/support/` on `https://d29qneyrss9rci.cloudfront.net`
    - the App Store fix: production now verifies with `Production` and also accepts `Sandbox`
@@ -43,12 +42,14 @@ Contents: [A. Before you start](#a-before-you-start) ·
    You sell a subscription, so you are a trader: choose **"I am a trader"**. Apple then shows your
    address, phone and email on the EU product page. Without this declaration the app is not
    available in the EU at all.
+   Enter: Kirill Streltsov, Saarbrücker Straße 21, 44135 Dortmund, Germany, krlsrlsv@gmail.com and
+   your phone number. Apple verifies the address and phone with a code before the declaration counts.
 6. Point the command line at Xcode (needed for `xcodebuild` and simulator tools):
    ```bash
    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
    ```
 7. **Demo account for App Review**: in the production app (or on the web site) create an account
-   with an email you control, for example `letterlens.review@<your mail>`. Confirm it, sign in, and
+   with an email you control, for example `krlsrlsv+review@gmail.com` (Gmail delivers "+" addresses to your inbox). Confirm it, sign in, and
    explain one sample letter (the text in [K](#k-app-review-information)) so that the reviewer sees
    a finished result at once. The free plan allows 3 letters per month, so leave at least 2 unused.
 8. Check the production budget and Mistral key are live: App Review tests on any day, sometimes
@@ -358,7 +359,7 @@ behördenbrief,übersetzer,jobcenter,finanzamt,steuerbescheid,bescheid,auslände
 | Support URL | `https://d29qneyrss9rci.cloudfront.net/support/` |
 | Marketing URL | `https://d29qneyrss9rci.cloudfront.net/` |
 | Version | `1.0.0` |
-| Copyright | `2026 <your full name>` |
+| Copyright | `2026 Kirill Streltsov` |
 | Routing App Coverage File | leave empty |
 | Build | **+** > select build 1 (1.0.0) |
 | In-App Purchases and Subscriptions | **+** > tick **Plus monthly** (required for the first submission) |
@@ -371,7 +372,7 @@ behördenbrief,übersetzer,jobcenter,finanzamt,steuerbescheid,bescheid,auslände
 | Sign-in required | **Yes** |
 | User name | the demo account from A7 |
 | Password | its password |
-| Contact | your first and last name, phone with country code (+49 …), the email from legal.ts |
+| Contact | First name `Kirill`, last name `Streltsov`, your phone with country code (+49 …), email `krlsrlsv@gmail.com` |
 | Attachment | optional: a PDF/PNG of the sample letter below, so the reviewer can scan it from a screen |
 
 **Notes** (copy, then fill in the brackets):
