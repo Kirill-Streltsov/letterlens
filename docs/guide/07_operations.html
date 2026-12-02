@@ -18,7 +18,7 @@
       The certificate must be in <code>us-east-1</code>. The runbook is <code>docs/operations/custom-domain.md</code>.</li>
     <li>cdk-nag checks the template against AWS security rules. Each exception has a written reason in <code>infra/app.py</code>.</li>
     <li>Twelve assertion tests check the template. Examples: "every bucket blocks public access and is encrypted", "the API is
-      reachable only through CloudFront with the secret header", "the web client uses the password flow without the hosted UI",
+      reachable only through CloudFront with the secret header", "the web and iOS clients use the password flow without the hosted UI",
       "the API can delete Cognito users", "the functions can read their parameter path, also with a trailing slash", and
       "an own domain needs a certificate".</li>
   </ul>
@@ -51,13 +51,13 @@
     <tr><td>SSM Parameter Store <code>/letterlens/prod/</code></td><td><code>database_url</code>, <code>kek_base64</code>, <code>llm_api_key</code>, <code>llm_training_opt_out_confirmed</code>. The Lambda functions read them at cold start.</td></tr>
     <tr><td>GitHub environment <code>production</code></td><td><code>AWS_DEPLOY_ROLE_ARN</code>, <code>NEON_ADMIN_URL</code>, <code>NEON_APP_PASSWORD</code>, <code>ORIGIN_VERIFY_SECRET</code>, <code>ALARM_EMAIL</code></td></tr>
     <tr><td>GitHub repository</td><td>Secret <code>MISTRAL_API_KEY</code> (live evaluation); variable <code>DEPLOY_ENABLED</code></td></tr>
-    <tr><td><code>infra/cdk.json</code></td><td>Stage settings: Cognito domain prefix, budgets, retention, optional domain</td></tr>
+    <tr><td><code>infra/cdk.json</code></td><td>Stage settings: Cognito domain prefix, budgets, retention, optional domain, optional limit of parallel API instances (<code>apiReservedConcurrency</code>, off)</td></tr>
     <tr><td><code>backend/src/letterlens/config.py</code></td><td>All runtime settings with the prefix <code>LETTERLENS_</code>, for example the model for each task</td></tr>
   </table>
 
   <h3>16.4 Observability and alarms</h3>
-  <p>Logs are JSON lines with ids and counters, never letter text. They stay 14 days. The code sends 9 metrics in the
-  CloudWatch embedded metric format. X-Ray traces each request. Six alarms send an e-mail through SNS:</p>
+  <p>Logs are JSON lines with ids and counters, never letter text. They stay 14 days. The code sends 10 metrics in the
+  CloudWatch embedded metric format (<code>SignUpRejected</code> counts refused sign-ups). X-Ray traces each request. Six alarms send an e-mail through SNS:</p>
   <table class="small">
     <tr><th>Alarm</th><th>Condition</th><th>First action (runbook)</th></tr>
     <tr><td><code>ApiErrors</code></td><td>5 or more errors in 5 minutes</td><td>Look for database errors; check the Neon compute hours; roll back if a deploy caused it</td></tr>
@@ -83,8 +83,8 @@
 
 <section id="p17">
   <h2><span class="num">17</span> Cost</h2>
-  <div class="summary">At pilot volume, hosting costs 0 € per month. The language model costs approximately 0.3 cents per
-  letter; 10 € of prepaid credit is sufficient for approximately 3,000 letters. The first free limit is Step Functions, at
+  <div class="summary">At pilot volume, hosting costs 0 € per month. The language model costs approximately 0.2 cents per
+  letter; 10 € of prepaid credit is sufficient for approximately 5,000 letters. The first free limit is Step Functions, at
   approximately 400 letters per month.</div>
 
   [[cost_chart]]
@@ -92,18 +92,39 @@
     <tr><th>Item</th><th>Cost</th></tr>
     <tr><td>AWS hosting at pilot volume</td><td>0 € ("always free" limits); budget e-mails at 0.50 $ and 1 $</td></tr>
     <tr><td>Neon PostgreSQL</td><td>0 € (free plan: 1 GB, 100 compute hours per month)</td></tr>
-    <tr><td>Mistral</td><td>10 € prepaid one time; approximately 0.3 cents per letter; it stops at 0, with no automatic top-up</td></tr>
+    <tr><td>Mistral</td><td>10 € prepaid one time; approximately 0.13 cents per letter in English, 0.19 cents with a translation; it stops at 0, with no automatic top-up</td></tr>
     <tr><td>Own domain (optional)</td><td>5 to 10 € per year for a <code>.de</code> domain; the certificate is free</td></tr>
     <tr><td>Apple Developer Program</td><td>99 $ per year, only for TestFlight and the App Store</td></tr>
   </table>
   <table class="small">
     <tr><th>Volume</th><th>AWS and Neon</th><th>Model (Mistral list price)</th></tr>
-    <tr><td>300 letters per month</td><td>0 €</td><td>approximately 1 $</td></tr>
-    <tr><td>3,000 letters per month</td><td>approximately 1 € (Step Functions above the free limit)</td><td>approximately 9 $</td></tr>
-    <tr><td>30,000 letters per month</td><td>approximately 15 €, plus a paid Neon plan</td><td>approximately 90 $</td></tr>
+    <tr><td>300 letters per month</td><td>0 €</td><td>approximately 0.60 $</td></tr>
+    <tr><td>3,000 letters per month</td><td>approximately 1 € (Step Functions above the free limit)</td><td>approximately 6 $</td></tr>
+    <tr><td>30,000 letters per month</td><td>approximately 15 €, plus a paid Neon plan</td><td>approximately 60 $</td></tr>
   </table>
   <p>Above approximately 2,000 letters per month, change to Step Functions Express workflows. They cost per request and
-  duration, not per state transition. With Claude Opus 5.5 instead of Mistral, a letter costs approximately 0.06 $.</p>
+  duration, not per state transition. With Claude Opus 5.5 instead of Mistral, a letter costs approximately 0.04 $.</p>
+  <p><strong>Where the cost comes from.</strong> Measured on 61 letters with Mistral Small for every task: the extraction costs
+  0.03 cents, the English explanation 0.10 cents, a translation 0.06 cents. Until 1 December, Mistral Medium wrote the
+  explanations and translations (0.64 and 0.48 cents); it caused approximately 95 % of the cost of a letter. Development
+  costs more than readers: a full live evaluation costs approximately 0.12 $. The Mistral console showed 6,650 requests and
+  4.07 € for 27 to 30 November 2026, almost all of them evaluation runs.</p>
+  <p><strong>Choice of model.</strong> On 30 November 2026 six Mistral models were compared
+  (<code>backend/scripts/compare_models.py</code>): extraction on the golden set and the held-out letters, explanations and
+  translations into Ukrainian, Arabic and Turkish on 56 real and 5 hand-written letters. 25 explanations of each model were
+  scored blind (model names hidden, order shuffled), from 1 to 5.</p>
+  <table class="small">
+    <tr><th>Model</th><th>Cost per letter with a translation</th><th>Accuracy / completeness / clarity</th><th>Result</th></tr>
+    <tr><td>Mistral Medium 3.5</td><td>1.7 cents</td><td>5.00 / 4.56 / 4.88</td><td>No error; deprecated by Mistral on 31 October 2026</td></tr>
+    <tr><td>Mistral Small 4</td><td>0.19 cents</td><td>4.72 / 4.80 / 4.52</td><td>No wrong fact; 2 imprecise sentences. Now used for every task</td></tr>
+    <tr><td>Ministral 14B</td><td>0.16 cents</td><td>4.52 / 4.68 / 3.76</td><td>1 wrong fact; internal line ids in the reader's text in 12 of 25</td></tr>
+    <tr><td>Ministral 8B</td><td>0.12 cents</td><td>3.72 / 4.36 / 3.08</td><td>Wrong facts in 5 of 25; line ids in 15 of 25</td></tr>
+    <tr><td>Ministral 3B</td><td>0.08 cents</td><td>not scored</td><td>Extraction fails the safety gate: 4 dates shown as verified that are not deadlines</td></tr>
+    <tr><td>Mistral Large 4</td><td>–</td><td>not scored</td><td>Always reasons: 27 s per call, extraction 0.5 cents; the adapter does not read its answer format</td></tr>
+  </table>
+  <p><strong>Prices.</strong> The aliases <code>mistral-small-latest</code> and <code>mistral-medium-latest</code> point to
+  Mistral Small 4 (0.15 / 0.60 $ per million input / output tokens) and Mistral Medium 3.5 (1.50 / 7.50 $). Until 30 November,
+  the price table in <code>llm/pricing.py</code> had the older prices, so the ledger showed approximately a quarter of the real cost.</p>
   <p>The cost ledger answers "what did this letter cost?" (<code>GET /v1/admin/letters/{id}/cost</code>). It also gives
   daily totals for each task and model, with p50 and p95 latency (<code>GET /v1/admin/costs</code>). The ledger records the
   list price also on a free tier, so you know the cost of a paid plan before you change.</p>
@@ -144,7 +165,9 @@
       <tr><td>VPC and NAT gateway</td><td>Lambda outside a VPC; TLS to the database</td><td>Private networking</td></tr>
     </table>
     <p><strong>Consequences.</strong> 0 € per month up to the free limits. Each paid feature has an upgrade path that does not change the
-    application code (a setting or one CDK construct). Neon is a processor outside AWS; the data stays in Frankfurt.</p>
+    application code (a setting or one CDK construct). Neon is a processor outside AWS; the data stays in Frankfurt.
+    Without WAF, there is no limit for each IP address. A free check before each sign-up limits new accounts per hour for all
+    people together, and the gateway lets one day spend at most a quarter of the monthly model budget.</p>
   </div>
 
   <div class="adr">
@@ -173,7 +196,7 @@
   <div class="adr">
     <h4><span class="adr-id">ADR-5</span> OCR on the device instead of Amazon Textract</h4>
     <p><strong>Decision.</strong> iOS reads text with Apple Vision after the VisionKit scanner. The web uses tesseract.js, or the text
-    layer of a digital PDF. Clients send only text lines. Images go to S3 only with consent.</p>
+    layer of a digital PDF. Clients send only text lines. The iPhone keeps the photo of each letter for the reader; it is never uploaded.</p>
     <p><strong>Alternatives.</strong> Textract (better on tables, but paid, and the image leaves the device); a multimodal model on the
     image (the model would see all personal data: refused).</p>
     <p><strong>Consequences.</strong> The server never needs the image: the strongest data-minimization measure in the product. OCR quality
@@ -207,15 +230,17 @@
   </div>
 
   <div class="adr">
-    <h4><span class="adr-id">ADR-9</span> Own sign-in screens on the web; the hosted UI on iOS</h4>
+    <h4><span class="adr-id">ADR-9</span> Own sign-in screens on the web and on iOS</h4>
     <p><strong>Context.</strong> On the Cognito Lite plan, the hosted UI is a plain white form in English with technical errors. The branded
     "managed login" needs the paid Essentials plan. The sign-in screen is the first screen that a new user sees.</p>
-    <p><strong>Decision.</strong> The web app draws its own six screens and calls the public Cognito API. The web client has no OAuth settings
-    and allows only the password and refresh flows. iOS keeps the hosted UI with PKCE.</p>
+    <p><strong>Decision.</strong> The web app and the iOS app draw their own six screens and call the public Cognito API. Both clients
+    have no OAuth settings and allow only the password and refresh flows. iOS first kept the hosted UI with PKCE; on 30 November 2026 it
+    changed to its own screens, because the hosted UI opened as a plain white web page inside the app.</p>
     <p><strong>Alternatives.</strong> Hosted UI with CSS (only a few classes, no logo); managed login (costs money, still looks like Cognito);
     SRP (needs a large library or own big-number code).</p>
     <p><strong>Consequences.</strong> The password goes only to Cognito. Cognito still enforces the policy, the lockout and e-mail verification.
-    The password rules exist two times, and a test keeps them equal. No "Sign in with Google/Apple" on the web.</p>
+    The password rules exist three times (user pool, web, iOS), and tests keep the clients equal to the policy. Neither app has
+    "Sign in with Google/Apple"; it would need the hosted UI again.</p>
   </div>
 
   <h3>18.1 Decisions that came from tests and measurements</h3>
@@ -234,6 +259,13 @@
     <li>When each language was written separately, the languages differed in content. Now one checked English text is translated (chapter 7.8).</li>
     <li>The review of 31 real documents found nine defects (chapter 11.6). A shorter test letter then found that the date on a receipt form
       became the letter date.</li>
+    <li>Held-out public letters showed that "verified" meant only "the number is in the quoted line". An amount that the reader may have to
+      pay back showed as verified money to receive. Now the code also confirms the meaning (chapter 7.4).</li>
+    <li>The hosted UI on iOS opened as a plain white web page inside the app. iOS now uses its own sign-in screens, like the web (ADR-9).</li>
+    <li>The web sign-in failed in production with "No connection". A CSP source with a wildcard in the middle of the host is
+      invalid, and the browser blocked each call to Cognito. A test now checks each source.</li>
+    <li>Two API instances can have different caches. A test with two app instances showed that <code>GET /v1/me</code> returned the old
+      language after a change. The route now reads the database.</li>
   </ul>
 </section>
 
@@ -250,26 +282,36 @@
     <li>Production deploy with smoke test; the daily retention job runs and deletes expired letters.</li>
     <li>Live evaluation with Mistral: every gate passes; all six languages are enabled.</li>
     <li>Review of 31 real and sample documents; all findings fixed and tested.</li>
-    <li>New app icon (light, dark, tinted) and the new iOS design; production values in the iOS release configuration.</li>
+    <li>Held-out set of 21 public letters, labelled before the first run; its findings fixed and tested.</li>
+    <li>App icon (light, dark, tinted) and the iOS design; own sign-in screens; app texts in six languages; the photo of the original on the iPhone.</li>
+    <li>Tests for the critical paths: 243 backend, 17 infra, 38 web and 44 Swift tests.</li>
+    <li>A security review (30 November 2026): its findings fixed, tested and deployed; a check before sign-up.</li>
   </ul>
 
   <h3>19.2 Known limits</h3>
   <ul>
-    <li>The golden set is synthetic and hand-written; real, consented letters are missing.</li>
+    <li>The golden set is synthetic and hand-written. The held-out set has real letters, but its errors were used to design the
+      meaning checks, so it is no longer untouched. A fresh measurement needs new letters.</li>
     <li>The 27 corpus passages and the legal boundary need a review by a counselling expert and a lawyer.</li>
-    <li>The iOS app compiles against the iOS SDK, but this Mac has no simulator runtime. The app has not run on a device or in a simulator yet.</li>
+    <li>The iOS app runs in the iOS Simulator (the screenshots in the README come from it). It is not in TestFlight yet.</li>
+    <li>The translations of the iOS app texts need a review by native speakers.</li>
     <li>A name that is only in the body text (not in the address block or a greeting) is not pseudonymized.</li>
     <li>Only nationwide public holidays are known; regional holidays keep a deadline in "please check".</li>
-    <li>For guides and blank forms, the model sometimes still lists tasks for other people. The classifier has no type for
-      freedom-of-information letters and files them under "benefits".</li>
+    <li>For guides and blank forms, the model sometimes still lists tasks for other people.</li>
+    <li>On the held-out letters, the classifier was wrong on 14 of 21 letters with a confidence of 0.95 or more. 12 of them are
+      freedom-of-information replies, a type that it does not know.</li>
+    <li>Instalments in payment tables are often missed. The rules fallback finds only 1 of 12 deadlines on real letters.</li>
     <li>No external penetration test has been done.</li>
+    <li>There is no limit for each IP address (no WAF). During a flood of sign-ups, real people must wait for the hourly limit.</li>
+    <li>All Lambda functions share 10 parallel instances. A flood of API requests can slow sign-up and the pipeline.</li>
   </ul>
 
   <h3>19.3 Next steps</h3>
   <ol>
     <li>Turn on MFA for the AWS root user.</li>
-    <li>Install a simulator runtime or use a device; run the app; send it to TestFlight.</li>
-    <li>Run a pilot with a small group of readers; collect consented letters for the golden set.</li>
+    <li>Run the app on a device; send it to TestFlight.</li>
+    <li>Run a pilot with a small group of readers; collect consented letters for the golden set and new letters for a fresh held-out measurement.</li>
+    <li>Get a review of the app texts by native speakers.</li>
     <li>Get a legal review of the boundary and an expert review of the corpus; write the privacy policy and the DPIA.</li>
   </ol>
 </section>
@@ -293,10 +335,10 @@
     <tr><td>Golden set</td><td>Test inputs with known correct answers</td></tr>
     <tr><td>Grounding</td><td>Linking each fact to its source and checking it there</td></tr>
     <tr><td>Hallucination</td><td>A fact that the model invented</td></tr>
+    <tr><td>Held-out set</td><td>Test letters that nobody used to tune the system, labelled before the first run</td></tr>
     <tr><td>Judge</td><td>A model call that grades the output of a different call; it must be validated first</td></tr>
     <tr><td>MFA</td><td>Multi-factor authentication: a code from an authenticator app in addition to the password</td></tr>
     <tr><td>OIDC</td><td>OpenID Connect; here, GitHub proves its identity to AWS without stored keys</td></tr>
-    <tr><td>PKCE</td><td>Proof Key for Code Exchange: proves that the app that started a sign-in is the app that finishes it</td></tr>
     <tr><td>Prompt</td><td>The instructions and the data sent to a model</td></tr>
     <tr><td>Prompt injection</td><td>Data that tries to act as instructions to the model</td></tr>
     <tr><td>RAG</td><td>Retrieval-augmented generation: find trusted passages first, then let the model answer from them</td></tr>

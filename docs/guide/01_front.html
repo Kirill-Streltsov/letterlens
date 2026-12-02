@@ -3,7 +3,7 @@
   <h1>LetterLens</h1>
   <p class="cover-sub">How it works, why it is built this way, and how the code is tested</p>
   <p class="cover-meta">A guide for an iOS developer who is new to AI engineering<br>
-  Version of 27 November 2026 · replaces the version of 25 November 2026</p>
+  Version of 1 December 2026 · replaces the version of 30 November 2026</p>
   <div class="cover-box">
     <p><strong>What you will learn</strong></p>
     <ol>
@@ -12,7 +12,7 @@
       <li>The architecture and the full tech stack, layer by layer, with the reason for each choice.</li>
       <li>The life of one letter, and a tour of the important files and functions.</li>
       <li>How the project is protected, tested and measured.</li>
-      <li>The new app icon and the shared design of the iOS app and the web app.</li>
+      <li>The app icon and the shared design of the iOS app and the web app.</li>
       <li>The infrastructure, the costs, the nine decision records and the open items.</li>
     </ol>
   </div>
@@ -47,7 +47,7 @@
   <div>
     <p class="toc-part">Part D · Clients and design</p>
     <ol class="toc-list" start="13">
-      <li><a href="#p13">Design: paper, ink and the new icon</a></li>
+      <li><a href="#p13">Design: paper, ink and the app icon</a></li>
       <li><a href="#p14">Code tour: the web app</a></li>
       <li><a href="#p15">Code tour: the iOS app</a></li>
     </ol>
@@ -70,60 +70,92 @@
     voice, one instruction in one sentence, and one term for one thing. Names of products, code and laws stay as they are.
     The guide uses these terms in all chapters: the <em>reader</em> is the person who receives a letter; the
     <em>model</em> is the large language model.</p>
-    <p><strong>Numbers.</strong> All results come from the reports in <code>backend/evals/reports/</code> of
-    27 November 2026. Some older documents in <code>docs/</code> show earlier numbers.</p>
+    <p><strong>Numbers.</strong> All results come from the reports in <code>backend/evals/reports/</code> (the full live run
+    of 1 December 2026, Mistral Small for every task) and from <code>docs/ai/evaluation.md</code> (the held-out letters,
+    30 November 2026). They agree with the README.
+    Some older documents in <code>docs/</code> show earlier numbers.</p>
   </div>
 </section>
 
 <section id="p1">
   <h2><span class="num">1</span> What is new in this version</h2>
-  <div class="summary">Since 25 November 2026, the iOS app has a new icon and a new design. The web app has its own sign-in
-  screens. Summaries are more complete, and the five other languages are now translations of one checked English text.
-  A review of 31 real and sample documents found nine defects; all have a fix and a test. Deploys now start only after
-  CI passes for a push to this repository.</div>
+  <div class="summary">Since 27 November 2026, the iOS app has its own sign-in screens, speaks the reader's language, and keeps
+  the photo of each letter on the iPhone. "Verified" now confirms what a value means, not only that the value is in the
+  quoted line. A new held-out set of 21 public letters measures LetterLens on letters that nobody tuned it for. New tests
+  cover the critical paths of the backend, the web app and the iOS app, and they found two defects. On 30 November
+  2026, a security review fixed the web sign-in, made the language choice in the iOS Settings act at once, and added
+  limits against abuse of the model budget.</div>
 
   <h3>1.1 Changes in the product</h3>
   <table>
     <tr><th>Area</th><th>Change</th><th>Chapter</th></tr>
-    <tr><td><strong>App icon</strong></td><td>A new icon: a letter rises out of an open envelope, one line is marked in
-      highlighter yellow, and a yellow lens reads it. There are light, dark and tinted variants for iOS 18 and later. The
-      old icon had white corners outside its outline; the new drawing has closed, joined outlines.</td><td>13</td></tr>
-    <tr><td><strong>iOS design</strong></td><td>Shared components (ink capsule buttons, chips, pills, toasts, skeletons,
-      progress bars, highlighter marks), animated illustrations, and restyled screens. The letter list shows the next
-      deadline, a usage bar and a floating scan button.</td><td>13, 15</td></tr>
-    <tr><td><strong>Web sign-in</strong></td><td>The web app has its own screens for sign-in, sign-up, e-mail code,
-      password reset and MFA. They call the Cognito user-pool API directly (ADR-9).</td><td>14, 18</td></tr>
-    <tr><td><strong>Account deletion</strong></td><td>"Delete my account" now also deletes the sign-in account in Cognito,
-      not only the data in the database.</td><td>9, 10</td></tr>
-    <tr><td><strong>Complete summaries</strong></td><td>The summary names the decision, the conditions, the
-      consequences, the actions and the permissions. A signed receipt form (Empfangsbekenntnis) is a required action.</td><td>7, 11</td></tr>
-    <tr><td><strong>Translation</strong></td><td>The model writes the explanation once, in English. Code checks it. Then
-      the model translates it item by item, and code puts the line links back. Before, each language was written
-      separately, and the languages differed in content.</td><td>7</td></tr>
-    <tr><td><strong>Names</strong></td><td>The recipient's name is hidden also when OCR adds noise, and also when the name
-      is only in the greeting ("Sehr geehrte Frau …"). The surname alone is hidden too.</td><td>8, 10</td></tr>
-    <tr><td><strong>Own domain</strong></td><td>CloudFront can use an own domain name and certificate (optional).</td><td>16</td></tr>
+    <tr><td><strong>Web sign-in</strong></td><td>The web sign-in showed "No connection" for every person. The Content Security
+      Policy named the Cognito host with a wildcard in the middle (<code>cognito-idp.*.amazonaws.com</code>). Browsers ignore
+      such a source and then block the request. The policy now names the region.</td><td>16</td></tr>
+    <tr><td><strong>Language in Settings (iOS)</strong></td><td>A new preferred language applies at once when the reader picks
+      it. Before, it applied only after a tap on "Save", and the API could return the old language for up to one minute from a
+      cache on a different Lambda instance. The navigation titles now change with the language too.</td><td>9, 15</td></tr>
+    <tr><td><strong>Check before sign-up</strong></td><td>Cognito calls a check before it creates an account. The check refuses
+      throwaway mailboxes and allows at most 20 new accounts per hour for all people together. The web and iOS apps explain
+      both refusals in the language of the reader.</td><td>8, 10</td></tr>
+    <tr><td><strong>iOS sign-in</strong></td><td>The iOS app draws its own screens for sign-in, sign-up, e-mail code,
+      forgot password, new password and authenticator code. Like the web app, it calls the Cognito user-pool API directly.
+      Before, it opened the Cognito hosted UI, a plain white web page inside the app (ADR-9).</td><td>15, 18</td></tr>
+    <tr><td><strong>iOS languages</strong></td><td>The app texts exist in English, German, Turkish, Arabic, Ukrainian and
+      Russian. The app follows the preferred language from Settings. A letter screen follows the language of its
+      explanation, so "Deadlines" and the dates agree with the text. Arabic goes from right to left.</td><td>15</td></tr>
+    <tr><td><strong>Letter language</strong></td><td>A letter opens in the language that the reader chose when it was added.
+      After a change of language, the screen waits until the new explanation is ready. An answer for a language that
+      the reader already left can no longer replace a newer one (iOS and web).</td><td>14, 15</td></tr>
+    <tr><td><strong>Photo of the original</strong></td><td>The iPhone keeps the scanned pages with the letter. "Original
+      letter" shows the photo or the text. A tap on a summary sentence marks its lines on the photo. The photos are never
+      uploaded and are not in iCloud backups.</td><td>10, 15</td></tr>
+    <tr><td><strong>What "verified" means</strong></td><td>A deadline is verified only with deadline words near it ("bis",
+      "spätestens", "Frist" …). "To pay" and "to receive" need matching words near the amount. Approximate amounts and limits
+      are never exact. A delivery stamp, an earlier decision or a law date is never the letter date.</td><td>7, 8</td></tr>
+    <tr><td><strong>Notes under amounts</strong></td><td>The web app and the iOS app show the note of an amount, for example
+      "the letter does not say clearly whether you pay or receive this amount".</td><td>7</td></tr>
   </table>
 
-  <h3>1.2 Changes from tests and reviews</h3>
+  <h3>1.2 Changes from tests and measurements</h3>
   <table>
     <tr><th>Finding</th><th>Result</th></tr>
-    <tr><td>31 real and sample documents were read with Apple Vision and run through the live pipeline. A person checked every result.</td>
-      <td>Nine defects found and fixed, each with a test. Examples: a placeholder date shown as a real date; a fine notice
-      classified as "benefits"; assessed tax shown as "to pay". Details in chapter 11.6.</td></tr>
-    <tr><td>Two test files reused details of a private letter.</td>
-      <td>They now use an invented office, person and situation. The shorter test letter found a real gap: the date on a
-      signed receipt form was taken as the letter date. The rules extractor and the verifier now stop at the heading of the receipt form.</td></tr>
-    <tr><td>The classifier had no vocabulary for fines and courts.</td>
-      <td>New vocabulary, a new letter family (traffic fine), and a retrained model: 99.1 % on unseen layouts.</td></tr>
-    <tr><td>The corpus had no passage for fines and hearing forms.</td><td>Passage 27 (OWiG, StVG). The corpus now has 27 passages.</td></tr>
+    <tr><td>21 public letters that no earlier round used (the held-out set) were labelled before the first run, then run
+      three times with the live model.</td>
+      <td>Two parser defects fixed: "13.50 €" (OCR dot as decimal mark) was read as 50.00, and "4.November 2017" was not found.
+      In a Jobcenter hearing, an amount that the reader may have to pay back showed as verified money to receive. This led to
+      the meaning checks above. Details in chapter 11.7.</td></tr>
+    <tr><td>New tests for the critical paths: Lambda handlers, explanation requests, purchases, the web letter page, the
+      iOS photo store and language rules.</td>
+      <td>Two defects fixed. When the model failed during a run for a new language, the English template replaced the good
+      English explanation. On the web, an old answer could replace the answer for the language that the reader chose last.</td></tr>
+    <tr><td>A security review on 30 November 2026: admin paths, forged tokens, SQL injection, prompt injection, floods
+      and abuse of the model budget, tested against production.</td>
+      <td>Already safe: admin routes need the group <code>platform_admin</code>; forged headers and unsigned tokens get 401;
+      all SQL uses parameters; RLS isolates the users. Fixed: a letter has at most 200,000 characters; one day can spend at most
+      a quarter of the monthly model budget; invite codes allow 5 attempts per minute; hidden characters can no longer hide an
+      injection from the rules; a broken App Store notification gets 400, not 500; production does not serve
+      <code>openapi.json</code>; a missing page such as <code>/admin</code> shows the 404 page. Details in chapter 10.6.</td></tr>
+    <tr><td>Test count</td><td>243 backend tests (coverage 93 %), 17 infra tests, 38 web tests, 44 Swift tests.</td></tr>
+    <tr><td>The Mistral bill was higher than the cost ledger. The model aliases now point to newer models with higher prices.</td>
+      <td>The price table now has the current prices. With Mistral Medium a letter cost approximately 1 cent, not 0.3 cents.
+      Details in chapter 17.</td></tr>
+    <tr><td>A comparison of six Mistral models on real letters, with explanations scored blind (1 December 2026).</td>
+      <td>Mistral Small now writes the explanations and translations too. It explained almost as well as Mistral Medium, with
+      no wrong fact, at one eighth of the cost: a letter costs approximately 0.2 cents, and 10 € lasts approximately 5,000
+      letters. Details in chapter 17.</td></tr>
   </table>
 
   <h3>1.3 Changes in delivery</h3>
   <ul>
-    <li>The Deploy workflow starts only after CI passes for a <em>push</em> to <code>main</code> of <em>this</em> repository.
-      A pull request from a fork can never start a deploy.</li>
-    <li>The deploy role can read the Parameter Store path also with a trailing slash. A test in <code>infra/tests</code> proves it.</li>
-    <li>The iOS release configuration contains the production addresses of the API and of Cognito.</li>
+    <li>The iOS client of the user pool allows only the password and refresh flows, like the web client. It has no OAuth
+      settings and no callback URLs. A test in <code>infra/tests</code> proves it.</li>
+    <li>The Xcode scheme "LetterLens Live" runs the app against production. The signing team goes in the git-ignored file
+      <code>ios/Config/Signing.local.xcconfig</code>.</li>
+    <li>A test in <code>infra/tests</code> checks that each host in the Content Security Policy has a wildcard only in its
+      first label.</li>
+    <li>The API Lambda can get a limit of parallel instances (<code>apiReservedConcurrency</code> in <code>infra/cdk.json</code>).
+      The limit is off: the AWS account allows 10 instances for all functions together, and AWS requires 10 without a
+      reservation.</li>
   </ul>
 </section>

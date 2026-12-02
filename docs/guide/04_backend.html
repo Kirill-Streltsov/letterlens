@@ -34,7 +34,8 @@ class VerifiedDeadline(Frozen):
   <p>Two pure functions use regular expressions. <code>find_dates(text)</code> finds "15.12.2026", "15. Dezember 2026",
   "15.12.26" and ISO dates. <code>find_amounts(text)</code> finds "1.234,56 €", "EUR 12,00" and "99 Euro". The review of
   real documents added two cases: OCR reads "380,00 EUR" as "380, 00 EUR", and tax tables show amounts without a currency
-  sign. Both are now accepted in the cited line.</p>
+  sign. Both are now accepted in the cited line. The held-out letters added three more: OCR writes "13,50 €" as "13.50 €"
+  (it was read as 50.00), two table cells can fuse ("0,27 115,83 €"), and a date can have no space ("4.November 2017").</p>
   <p>The tests are <em>property-based</em>: the library Hypothesis generates hundreds of random dates and amounts, writes
   them in the German format, and checks that the parser reads back the same value.</p>
 
@@ -54,7 +55,11 @@ elif explicit in doc_dates:                # in a different line
     <li>It removes reference numbers that are not in their line, and line ids that do not exist.</li>
     <li>It ignores lines that look like instructions to a model (prompt injection) as a source.</li>
     <li>It stops at the heading of a receipt form (Empfangsbekenntnis). The date on this form is the date of the reader, not the letter date.</li>
+    <li>It confirms the meaning, not only the value. A deadline needs deadline words near it. "To pay" and "to receive" need
+      matching words near the amount, and a credit with a minus is never "to pay". Approximate amounts and limits are never exact.</li>
     <li>It corrects the direction of an amount. An assessed total or a withheld tax ("Festgesetzt werden", "bereits gezahlt") is not "to pay".</li>
+    <li>It accepts a letter date only from a letter-date line ("Datum", "Ort, den" …), never from a delivery stamp, an earlier
+      decision, a period, a law or a birth date. It estimates no deadline from a letter date that is not verified.</li>
     <li>It calculates a <code>grounding_rate</code>: the share of facts that passed.</li>
   </ul>
 
@@ -154,7 +159,8 @@ elif explicit in doc_dates:                # in a different line
     <tr><td><code>LetterService.create</code></td><td>Rate limit, idempotency, quota, encrypt and store, audit log entry</td></tr>
     <tr><td><code>LetterService.view</code></td><td>Decrypts the state and makes the response for the app</td></tr>
     <tr><td><code>LetterService.ask</code></td><td>Answers questions with three safety layers (rules, model classifier, output checks); fails closed</td></tr>
-    <tr><td><code>TenantService.redeem</code></td><td>Joins an employer with an invite code; the employer pays for Plus</td></tr>
+    <tr><td><code>TenantService.redeem</code></td><td>Joins an employer with an invite code; the employer pays for Plus. At most 5 attempts per minute.</td></tr>
+    <tr><td><code>me</code> (<code>GET /v1/me</code>)</td><td>Reads the profile from the database, not from the 60-second cache of the caller, so a saved change shows at once on every Lambda instance</td></tr>
     <tr><td><code>BillingService.appstore_transaction</code></td><td>Verifies a StoreKit 2 signed transaction and sets the plan</td></tr>
     <tr><td><code>CognitoDirectory.delete_user</code> (<code>identity.py</code>)</td><td>Deletes the sign-in account when the reader deletes the LetterLens account</td></tr>
     <tr><td><code>create_app</code> (<code>api/app.py</code>)</td><td>FastAPI app: origin check, request ids, security headers, an error format that never repeats the input</td></tr>
@@ -170,12 +176,13 @@ elif explicit in doc_dates:                # in a different line
     <tr><td><code>worker</code></td><td>Step Functions, one call per step</td><td>Loads the state, runs one step, saves the state</td></tr>
     <tr><td><code>status</code></td><td>Step Functions, at the end</td><td>Sets <code>ready</code> or <code>failed</code>; sends a metric</td></tr>
     <tr><td><code>retention</code></td><td>EventBridge, daily at 03:15</td><td>Deletes expired letters and old ledger rows; writes an audit entry</td></tr>
+    <tr><td><code>pre_sign_up</code></td><td>Cognito, before it creates an account</td><td>Refuses throwaway mailboxes (<code>disposable_domains.txt</code>); allows at most 20 new accounts per hour for the pool (<code>signup.py</code>). If the database does not answer in 2 s, it lets the sign-up continue.</td></tr>
   </table>
 </section>
 
 <section id="p9">
   <h2><span class="num">9</span> Data model and API</h2>
-  <div class="summary">PostgreSQL holds 14 tables. Every table has row-level security. Letter content is stored only
+  <div class="summary">PostgreSQL holds 12 tables. Every table has row-level security. Letter content is stored only
   encrypted. The API has approximately 20 routes under <code>/v1</code>, one error format, and one OpenAPI document that
   the web app and the tests use.</div>
 
@@ -203,7 +210,7 @@ elif explicit in doc_dates:                # in a different line
     <tr><td><code>GET /letters</code>, <code>GET /letters/{id}?lang=</code></td><td>List; one letter with lines, facts and explanation</td></tr>
     <tr><td><code>POST /letters/{id}/explanations</code></td><td>Explain in a different language (asynchronous)</td></tr>
     <tr><td><code>PATCH</code>, <code>DELETE /letters/{id}</code></td><td>Retention period; delete</td></tr>
-    <tr><td><code>POST /letters/{id}/images</code></td><td>Pre-signed S3 uploads, only with consent</td></tr>
+    <tr><td><code>POST /letters/{id}/images</code></td><td>Pre-signed S3 uploads, only with consent (no client uses it today)</td></tr>
     <tr><td><code>POST /letters/{id}/questions</code></td><td>A question about the letter, with the guardrail</td></tr>
     <tr><td><code>POST /invites/redeem</code></td><td>Join an employer with an invite code</td></tr>
     <tr><td><code>POST /billing/checkout</code>, <code>POST /billing/stripe/webhook</code></td><td>Stripe</td></tr>
@@ -215,12 +222,13 @@ elif explicit in doc_dates:                # in a different line
   <p>Every error has the body <code>{"code": "…", "message": "…", "request_id": "…"}</code>. Examples:</p>
   <table class="small">
     <tr><th>Status</th><th>Code</th><th>Meaning</th></tr>
+    <tr><td>400</td><td><code>invalid_notification</code></td><td>A webhook body that is not a JSON object</td></tr>
     <tr><td>402</td><td><code>quota_exceeded</code>, <code>plus_required</code></td><td>Plan limit</td></tr>
     <tr><td>403</td><td><code>forbidden</code></td><td>Role missing, or a direct call without CloudFront</td></tr>
     <tr><td>404</td><td><code>not_found</code></td><td>Does not exist, or you cannot see it (the same answer on purpose)</td></tr>
     <tr><td>409</td><td><code>not_ready</code></td><td>Wrong state</td></tr>
-    <tr><td>422</td><td><code>invalid_request</code></td><td>Schema validation failed; the message names field paths, never values</td></tr>
-    <tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests in one minute</td></tr>
+    <tr><td>422</td><td><code>invalid_request</code></td><td>Schema validation failed (also a letter with more than 200,000 characters); the message names field paths, never values</td></tr>
+    <tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests in one minute (letters, questions, invite codes)</td></tr>
     <tr><td>503</td><td><code>llm_unavailable</code></td><td>The model is not available for a synchronous request</td></tr>
   </table>
 

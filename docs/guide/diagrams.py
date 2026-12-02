@@ -374,8 +374,8 @@ def results_chart() -> str:
         ("Deadline recall", 99.0, 98.0),
         ("Deadline precision", 100.0, 94.2),
         ("Every deadline exact", 99.3, 94.2),
-        ("Amount recall", 97.6, 98.2),
-        ("Amount direction", 99.4, 93.4),
+        ("Amount recall", 98.8, 98.2),
+        ("Amount direction", 98.2, 93.4),
         ("Advice requests caught", 100.0, 85.2),
         ("Injections caught", 100.0, 100.0),
     ]
@@ -391,7 +391,7 @@ def results_chart() -> str:
         b.append(text(x0 + w * live / 100 + 6, y + 16, f"{live:.1f} %", 11, "start", 700, AI))
         b.append(text(x0 + w * rules / 100 + 6, y + 34, f"{rules:.1f} %", 11, "start", 400, SOFT))
     b.append(f'<line x1="{x0}" y1="{top - 4}" x2="{x0}" y2="{top + 7 * 46}" stroke="{LINE}"/>')
-    return svg(900, 370, "".join(b), "Figure 13. Measured results on the golden set of 137 letters (27 November 2026). Unsafe verified facts: 0 in both.")
+    return svg(900, 370, "".join(b), "Figure 13. Measured results on the golden set of 137 letters (1 December 2026). Unsafe verified facts: 0 in both.")
 
 
 def test_pyramid() -> str:
@@ -405,7 +405,7 @@ def test_pyramid() -> str:
     ]
     for x, y, w, t, sub, k in tiers:
         b.append(box(x, y, w, 55, t, [sub], k, 13))
-    b.append(text(450, 360, "176 Python tests + 12 infra + 21 web + 11 Swift tests; the gates run on every pull request.", 12.5, weight=600))
+    b.append(text(450, 360, "201 Python tests + 12 infra + 37 web + 43 Swift tests; the gates run on every pull request.", 12.5, weight=600))
     return svg(900, 375, "".join(b), "Figure 14. The test pyramid: many fast unit tests, fewer slow tests, one release gate.")
 
 
@@ -413,7 +413,7 @@ def ci_cd() -> str:
     b = []
     b.append(box(10, 100, 120, 60, "git push", ["main or PR"], "ink", 12))
     b.append(region(160, 10, 340, 240, "CI workflow (parallel jobs)", BLUE))
-    for i, (t, s) in enumerate([("backend", "ruff, mypy, 176 tests"), ("eval-gate", "offline + chaos"),
+    for i, (t, s) in enumerate([("backend", "ruff, mypy, 201 tests"), ("eval-gate", "offline + chaos"),
                                 ("infra", "bundle, tests, cdk-nag"), ("web", "lint, tests, build")]):
         b.append(box(180, 40 + i * 52, 300, 44, t, [s], "blue", 12))
     b.append(box(540, 30, 160, 60, "iOS workflow", ["only if ios/** changed"], "default", 12))
@@ -428,10 +428,10 @@ def ci_cd() -> str:
 
 def ios_arch() -> str:
     b = []
-    b.append(box(10, 14, 880, 66, "Views (SwiftUI)", ["SignInView · LettersView · NewLetterView · LetterDetailView · SettingsView", "Theme · Components · Illustrations (shared look with the web)"], "blue", 13))
+    b.append(box(10, 14, 880, 66, "Views (SwiftUI)", ["AuthView · LettersView · NewLetterView · LetterDetailView · SettingsView", "Theme · Components · Illustrations (shared look with the web) · 6 languages"], "blue", 13))
     b.append(box(10, 110, 300, 70, "AppModel (@Observable, @MainActor)", ["phase, me, languages, errors"], "ink", 12))
-    b.append(box(340, 110, 550, 70, "Services", ["AuthService (actor, PKCE, Keychain) · TextRecognizer (Vision) · DocumentScanner", "ReminderService (EventKit, notifications) · StoreService (StoreKit 2)"], "default", 12))
-    b.append(box(10, 210, 880, 70, "LetterLensCore (Swift package, tested on macOS)", ["Models (Codable) · APIClient · PKCE · DocumentBuilder (OCR line order) · Deadlines"], "marker", 13))
+    b.append(box(340, 110, 550, 70, "Services", ["AuthService (actor, Cognito API, Keychain) · TextRecognizer (Vision) · DocumentScanner", "ReminderService (EventKit, notifications) · StoreService (StoreKit 2)"], "default", 12))
+    b.append(box(10, 210, 880, 70, "LetterLensCore (Swift package, tested on macOS)", ["Models · APIClient · CognitoClient · PhotoStore · LanguageFlow · DocumentBuilder · Deadlines"], "marker", 13))
     b.append(box(10, 310, 430, 50, "contracts/fixtures/*.json", ["real API responses"], "deep", 12))
     b.append(box(460, 310, 430, 50, "API (/v1)", ["CloudFront → Lambda"], "aws", 12))
     b.append(arrow(160, 80, 160, 110))

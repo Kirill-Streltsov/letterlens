@@ -20,14 +20,14 @@
   <h3>4.2 The parts and their tasks</h3>
   <table>
     <tr><th>Part</th><th>Technology</th><th>Task</th></tr>
-    <tr><td>iOS app</td><td>SwiftUI, VisionKit, Vision, StoreKit 2</td><td>Scan, read text on the device, show the result, reminders, purchases</td></tr>
+    <tr><td>iOS app</td><td>SwiftUI, VisionKit, Vision, StoreKit 2</td><td>Scan, read text on the device, own sign-in screens, show the result, keep the photo, reminders, purchases</td></tr>
     <tr><td>Web app</td><td>Next.js (React, TypeScript), static files</td><td>The same reader flow in a browser; own sign-in screens</td></tr>
     <tr><td>CloudFront</td><td>AWS content delivery network</td><td>One address for the web files and the API; HTTPS; security headers</td></tr>
     <tr><td>API</td><td>Python 3.13, FastAPI, on Lambda</td><td>Authentication, quotas, letters, questions, billing</td></tr>
     <tr><td>Pipeline</td><td>AWS Step Functions and a worker Lambda</td><td>Classify, extract, verify, retrieve, explain, translate: each step with retries</td></tr>
-    <tr><td>Database</td><td>PostgreSQL 17 on Neon (Frankfurt)</td><td>All data, encrypted per user; row-level security isolates users and services</td></tr>
+    <tr><td>Database</td><td>PostgreSQL 17 on Neon (Frankfurt)</td><td>All data, encrypted per user; row-level security isolates the users</td></tr>
     <tr><td>Language model</td><td>Mistral (EU), behind a gateway</td><td>Extraction, explanation, translation, question answers</td></tr>
-    <tr><td>Identity</td><td>Amazon Cognito</td><td>Sign-up, sign-in, tokens; a group for administrators</td></tr>
+    <tr><td>Identity</td><td>Amazon Cognito</td><td>Sign-up, sign-in, tokens; a group for administrators; a check before each sign-up</td></tr>
   </table>
 
   <h3>4.3 Why "a modular monolith on serverless"</h3>
@@ -42,13 +42,13 @@
   <h3>4.4 Where the code is</h3>
   <table>
     <tr><th>Folder</th><th>Content</th><th>Size</th></tr>
-    <tr><td><code>backend/src/letterlens/</code></td><td>The Python application</td><td>7,900 lines</td></tr>
-    <tr><td><code>backend/tests/</code>, <code>backend/evals/</code></td><td>Tests and the evaluation suite</td><td>3,200 lines</td></tr>
+    <tr><td><code>backend/src/letterlens/</code></td><td>The Python application</td><td>7,400 lines</td></tr>
+    <tr><td><code>backend/tests/</code>, <code>backend/evals/</code></td><td>Tests and the evaluation suite</td><td>4,200 lines</td></tr>
     <tr><td><code>backend/corpus/</code></td><td>27 explanation passages with sources</td><td>27 Markdown files</td></tr>
     <tr><td><code>backend/migrations/</code></td><td>Database schema and security rules</td><td>2 SQL files</td></tr>
-    <tr><td><code>web/src/</code></td><td>Web app</td><td>5,300 lines</td></tr>
-    <tr><td><code>ios/</code></td><td>iOS app and the <code>LetterLensCore</code> package</td><td>3,500 lines</td></tr>
-    <tr><td><code>infra/</code></td><td>AWS infrastructure as code (CDK, Python)</td><td>930 lines</td></tr>
+    <tr><td><code>web/src/</code></td><td>Web app</td><td>4,400 lines</td></tr>
+    <tr><td><code>ios/</code></td><td>iOS app and the <code>LetterLensCore</code> package</td><td>5,400 lines</td></tr>
+    <tr><td><code>infra/</code></td><td>AWS infrastructure as code (CDK, Python)</td><td>980 lines</td></tr>
     <tr><td><code>contracts/</code></td><td>OpenAPI description and real API responses for client tests</td><td></td></tr>
     <tr><td><code>tools/review/</code></td><td>Apple Vision OCR for the review of real documents</td><td></td></tr>
     <tr><td><code>docs/</code></td><td>Decision records, threat model, runbook, deployment guide, this guide</td><td></td></tr>
@@ -69,7 +69,9 @@
     <tr><td>VisionKit (<code>VNDocumentCameraViewController</code>)</td><td>Find the page edges, correct the perspective</td><td>Free, on the device, the system scanner that people know</td></tr>
     <tr><td>Vision (<code>VNRecognizeTextRequest</code>)</td><td>Read German text (accurate level)</td><td>Free; the photo never leaves the phone (ADR-5)</td></tr>
     <tr><td>EventKit, UserNotifications</td><td>Calendar entry and a reminder 3 days before a deadline</td><td>Write-only calendar access asks for the smallest permission</td></tr>
-    <tr><td>AuthenticationServices</td><td>Sign-in with the Cognito hosted UI and PKCE</td><td>The password never goes through app code</td></tr>
+    <tr><td>Cognito user-pool API (<code>URLSession</code>)</td><td>Own sign-in screens (ADR-9)</td><td>The same screens and rules as the web; the password goes only to Cognito</td></tr>
+    <tr><td>String Catalog (<code>Localizable.xcstrings</code>)</td><td>App texts in six languages</td><td>The app speaks the reader's language; Arabic goes from right to left</td></tr>
+    <tr><td>ImageIO (HEIC), file protection</td><td>The photo of each letter, kept on the iPhone (<code>PhotoStore</code>)</td><td>The reader can open the original; nothing is uploaded</td></tr>
     <tr><td>Keychain (Security framework)</td><td>Tokens, "this device only"</td><td>Encrypted by iOS; not in backups to other devices</td></tr>
     <tr><td>StoreKit 2</td><td>The Plus subscription</td><td>Signed transactions that the server can verify</td></tr>
     <tr><td>SwiftUI <code>Canvas</code>, <code>TimelineView</code></td><td>Logo and animated illustrations</td><td>Vector drawing at every size, in light and dark mode, no image files</td></tr>
@@ -109,8 +111,7 @@
   <h3>5.4 AI and data</h3>
   <table class="small">
     <tr><th>Technology</th><th>Task</th><th>Reason</th></tr>
-    <tr><td><code>mistral-small-latest</code></td><td>Extraction, the question guard, the fallback model</td><td>Fast and cheap; good at structured output</td></tr>
-    <tr><td><code>mistral-medium-latest</code></td><td>Explanations, translations, answers</td><td>Better language quality where the reader reads the text</td></tr>
+    <tr><td><code>mistral-small-latest</code></td><td>Every task: extraction, the question guard, explanations, translations, answers</td><td>Fast and cheap; good at structured output. In a blind comparison on 25 real letters it explained almost as well as Mistral Medium (no wrong fact) at one eighth of the cost (chapter 17)</td></tr>
     <tr><td><code>mistral-embed</code> (optional)</td><td>Embeddings for retrieval</td><td>Ranks passages by meaning in addition to keywords</td></tr>
     <tr><td>TF-IDF and logistic regression</td><td>Letter type</td><td>Milliseconds, free, calibrated, explainable</td></tr>
     <tr><td>BM25 in memory</td><td>Keyword search over 27 passages</td><td>No database round trip, no vector extension</td></tr>
@@ -125,7 +126,7 @@
     <tr><td>Step Functions Standard</td><td>The pipeline workflow</td><td>Retries per step and an execution history</td></tr>
     <tr><td>Cognito (Lite plan)</td><td>Accounts and tokens</td><td>Free at pilot scale; password policy, lockout, MFA</td></tr>
     <tr><td>SSM Parameter Store</td><td>Secrets: database URL, master key, API key</td><td>Standard parameters are free</td></tr>
-    <tr><td>CloudWatch, X-Ray, SNS, AWS Budgets</td><td>Logs, 9 metrics, 6 alarms, traces, e-mail alarms</td><td>Inside the free limits</td></tr>
+    <tr><td>CloudWatch, X-Ray, SNS, AWS Budgets</td><td>Logs, 10 metrics, 6 alarms, traces, e-mail alarms</td><td>Inside the free limits</td></tr>
     <tr><td>EventBridge</td><td>Starts the retention job every day at 03:15</td><td>Free scheduled rule</td></tr>
     <tr><td>AWS CDK v2 (Python), cdk-nag</td><td>All AWS resources as code, with security rules</td><td>Same language as the backend; reviewed like code</td></tr>
     <tr><td>GitHub Actions with OIDC</td><td>CI, the release gate, deploys</td><td>No stored AWS keys</td></tr>
@@ -147,7 +148,8 @@
     <li><strong>Upload.</strong> The app sends <code>POST /v1/letters</code> with the lines and an <code>Idempotency-Key</code>.
       If the network sends the request two times, the server returns the first answer. It does not make a second letter.</li>
     <li><strong>Accept.</strong> <code>LetterService.create</code> checks the rate limit (30 per minute) and the monthly quota
-      (3 letters on the free plan). Then it encrypts the letter with the key of the reader and stores it.</li>
+      (3 letters on the free plan). The text of a letter can have at most 200,000 characters. Then it encrypts the letter
+      with the key of the reader and stores it.</li>
     <li><strong>Start.</strong> The API starts a Step Functions execution and answers <code>202 Accepted</code> at once.</li>
     <li><strong>Pipeline.</strong> The steps run in the worker Lambda (figure 3). After each step, the worker saves the state encrypted.</li>
     <li><strong>Ready.</strong> The status Lambda sets the status to <code>ready</code>. The app shows the result.</li>
@@ -159,7 +161,7 @@
   <table>
     <tr><th>Failure</th><th>Response</th></tr>
     <tr><td>The model times out or is rate-limited</td><td>The gateway tries 3 times with longer pauses. Then it tries the fallback model.</td></tr>
-    <tr><td>All models fail, or the monthly budget is spent</td><td>A rule-based extractor and a template explanation take over. The letter is marked <em>degraded</em>, and the app shows a warning.</td></tr>
+    <tr><td>All models fail, or the monthly or daily budget is spent</td><td>A rule-based extractor and a template explanation take over. The letter is marked <em>degraded</em>, and the app shows a warning.</td></tr>
     <tr><td>A pipeline step crashes</td><td>Step Functions tries the step two more times. Then the letter gets the status <code>failed</code>, and the reader can send it again.</td></tr>
     <tr><td>The model returns broken JSON</td><td>The gateway asks one more time and sends the error message ("repair"). Then it uses the fallback.</td></tr>
     <tr><td>A translation has a missing or an extra item</td><td>The step writes the explanation directly in the target language.</td></tr>
@@ -193,15 +195,19 @@
   </ol>
 
   <h3>7.4 Verify</h3>
-  <p>The verifier sets the trust state of each fact. Chapter 8.3 shows the code.</p>
+  <p>The verifier sets the trust state of each fact. A value must be in the quoted line, and the letter must also say what
+  the value is. Chapter 8.3 shows the code.</p>
   <table>
     <tr><th>Situation</th><th>State</th><th>Note for the reader</th></tr>
-    <tr><td>The cited line contains the date or the amount</td><td><code>verified</code></td><td>none</td></tr>
+    <tr><td>The cited line contains the date or the amount, with matching words near it</td><td><code>verified</code></td><td>none</td></tr>
+    <tr><td>A deadline without deadline words ("bis", "spätestens", "Frist", "Termin" …) in its line or the line above</td><td><code>needs_check</code></td><td>"the letter does not say clearly that it is a deadline"</td></tr>
+    <tr><td>An amount "to pay" or "to receive" without matching words ("zu zahlen", "Erstattungsbetrag" / "bewilligt", "Gutschrift" …)</td><td>no direction</td><td>"the letter does not say clearly … whether you pay it or receive it"</td></tr>
+    <tr><td>An approximate amount ("fast", "ca.") or a limit ("bis zu", "mindestens")</td><td><code>needs_check</code></td><td>"only approximately" or "a limit, not a set amount"</td></tr>
     <tr><td>The value is in a different line</td><td><code>needs_check</code></td><td>"appears in the letter, but not in the quoted line"</td></tr>
     <tr><td>The date is nowhere in the letter</td><td><code>needs_check</code>, no date</td><td>"no date for it was found in the letter". If the cited line names a period, code estimates the date with the rule.</td></tr>
     <tr><td>The amount is nowhere in the letter</td><td>removed</td><td>The reader never sees it (for example a blank field "_ EUR" read as 0.00)</td></tr>
     <tr><td>A date before the letter date</td><td><code>needs_check</code></td><td>"before the letter date"</td></tr>
-    <tr><td>A relative period ("within one month")</td><td><code>needs_check</code>, estimated</td><td>The rule, for example "1 month; received on …"</td></tr>
+    <tr><td>A relative period ("within one month")</td><td><code>needs_check</code>, estimated</td><td>The rule, for example "1 month; received on …". No date when the letter date is not verified.</td></tr>
   </table>
 
   <h3>7.5 Retrieve</h3>
@@ -240,7 +246,7 @@
 
   <h3>7.9 Questions about a letter</h3>
   <p><code>POST /v1/letters/{id}/questions</code> runs three layers. First, rules in six languages find advice requests and
-  injection. Second, a model call (task <code>guard</code>) sorts the question into general information, individual legal
+  injection; invisible characters and full-width letters cannot hide a phrase from them. Second, a model call (task <code>guard</code>) sorts the question into general information, individual legal
   advice, prompt injection or off topic. If this call fails, the API refuses (it fails closed). Third, the model answers
   (task <code>answer</code>), and code checks the answer for advice phrases and for numbers that are not in the letter.</p>
 

@@ -65,7 +65,7 @@ LOGO = f"""<svg width="96" height="96" viewBox="0 0 48 48" aria-hidden="true">
 CSS = f"""
 @page {{ size: A4; margin: 18mm 17mm 20mm 17mm;
   @bottom-center {{ content: counter(page); font: 9pt -apple-system, Helvetica, sans-serif; color: {D.FAINT}; }}
-  @top-right {{ content: "LetterLens guide · 27 November 2026"; font: 8.5pt -apple-system, Helvetica, sans-serif; color: {D.FAINT}; }} }}
+  @top-right {{ content: "LetterLens guide · 1 December 2026"; font: 8.5pt -apple-system, Helvetica, sans-serif; color: {D.FAINT}; }} }}
 @page :first {{ @bottom-center {{ content: none; }} @top-right {{ content: none; }} }}
 * {{ box-sizing: border-box; }}
 html {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}

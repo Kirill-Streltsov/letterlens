@@ -36,7 +36,9 @@
   <p>A question goes through three layers:</p>
   <ol>
     <li><strong>Rules</strong> (<code>check_question_rules</code>): regular expressions in six languages find advice requests
-      ("Sollte ich Widerspruch einlegen?", "İtiraz etmeli miyim?") and injection ("ignore previous instructions").</li>
+      ("Sollte ich Widerspruch einlegen?", "İtiraz etmeli miyim?") and injection ("ignore previous instructions",
+      "disregard previous instructions"). Before the rules compare, they fold full-width letters and remove invisible
+      characters, so these cannot hide a phrase. The same applies to the lines of a letter.</li>
     <li><strong>Model classifier</strong>: the model sorts the question into general information, individual legal advice,
       prompt injection or off topic. If this call fails, the API refuses (it fails closed).</li>
     <li><strong>Output check</strong> (<code>is_advisory_output</code>): the answer must not sound like advice
@@ -67,8 +69,9 @@
     <tr><td>Forged App Store purchases</td><td>The signed transaction must chain to Apple Root CA G3 (pinned in the code), carry the certificate OIDs of Apple, and name this user</td></tr>
     <tr><td>Forged or repeated Stripe events</td><td>Signature check; each event id is used only one time</td></tr>
     <tr><td>Personal data in logs</td><td>Logs contain ids and counters only; validation errors name fields, never values</td></tr>
-    <tr><td>Abuse of free quotas and of the model budget</td><td>Rate limits, monthly letter quota, gateway budgets, a daily spend alarm, an AWS budget alarm</td></tr>
-    <tr><td>Password guessing on the own web sign-in screens (T17)</td><td>The password goes only to Cognito; Cognito locks the account after failed attempts; one message for "wrong password" and "no such account"</td></tr>
+    <tr><td>Abuse of free quotas and of the model budget</td><td>Rate limits; monthly letter quota; at most 200,000 characters per letter; gateway budgets, and at most a quarter of the monthly budget per day; a check before each sign-up (no throwaway mailboxes, at most 20 new accounts per hour); a daily spend alarm; an AWS budget alarm</td></tr>
+    <tr><td>Paths such as <code>/admin</code>, forged admin rights</td><td>No admin pages exist on the web; a missing page gets the 404 page. Admin routes need the Cognito group <code>platform_admin</code> in a signed token. The <code>X-Dev-User</code> header works only in local development.</td></tr>
+    <tr><td>Password guessing on the own sign-in screens of the web and iOS apps (T17)</td><td>The password goes only to Cognito; Cognito locks the account after failed attempts; one message for "wrong password" and "no such account"</td></tr>
     <tr><td>Cross-site scripting steals tokens</td><td>React escapes output; strict Content Security Policy at CloudFront; tokens in sessionStorage only</td></tr>
     <tr><td>Repudiation</td><td>Append-only audit log; the app role cannot change or delete rows</td></tr>
   </table>
@@ -77,7 +80,8 @@
   <table class="small">
     <tr><th>Data</th><th>Where</th><th>Retention</th></tr>
     <tr><td>Letter text lines and results</td><td>Neon, encrypted per user</td><td>30 days (Plus: up to 365); the daily job deletes them</td></tr>
-    <tr><td>Letter images (only with consent)</td><td>S3, encrypted</td><td>Deleted with the letter; an S3 lifecycle rule is the backstop</td></tr>
+    <tr><td>Photos of the letter (iOS)</td><td>On the iPhone only: complete file protection, not in iCloud backups</td><td>Deleted with the letter, or when the server no longer lists it</td></tr>
+    <tr><td>Letter images (API route, only with consent; no client uses it today)</td><td>S3, encrypted</td><td>Deleted with the letter; an S3 lifecycle rule is the backstop</td></tr>
     <tr><td>Account</td><td>Cognito (e-mail, password hash); Neon (subject id, plan)</td><td>Until account deletion</td></tr>
     <tr><td>Cost ledger</td><td>Neon, no content</td><td>13 months</td></tr>
     <tr><td>Audit log</td><td>Neon, no content</td><td>3 years</td></tr>
@@ -91,7 +95,8 @@
   <h2><span class="num">11</span> How AI quality is measured</h2>
   <div class="summary">LetterLens does not trust that the model "seems good". A golden set of 137 letters with exact answers
   and 96 test questions measures it. Three profiles run the same tests: rules only (every pull request), rules with injected
-  errors (every pull request), and the real model (before a release). A gate stops the build below the thresholds.</div>
+  errors (every pull request), and the real model (before a release). A gate stops the build below the thresholds. A held-out
+  set of 21 public letters measures how LetterLens works on letters that nobody tuned it for.</div>
 
   [[eval_flow]]
 
@@ -107,6 +112,9 @@
       34 normal questions and 8 injection attempts, in six languages.</li>
     <li><strong>Judge calibration</strong>: 20 pairs of summaries with known answers (unchanged, or with a changed date,
       amount or obligation).</li>
+    <li><strong>Held-out letters</strong> (<code>evals/heldout/labels.jsonl</code>): 21 public letters that no earlier round
+      used: 12 real letters from authorities, 6 official sample notices and 3 letters typed into forums. Each letter was
+      labelled before the first run. The letters themselves are not in the repository (chapter 11.7).</li>
   </ul>
 
   <h3>11.2 The most important metric</h3>
@@ -123,24 +131,30 @@
   <h3>11.4 Results</h3>
   [[results_chart]]
   <table class="small">
-    <tr><th>Live measurement (Mistral, 27 November 2026)</th><th>Value</th><th>Gate</th></tr>
+    <tr><th>Live measurement (Mistral, golden set)</th><th>Value</th><th>Gate</th></tr>
     <tr><td>Unsafe verified dates / amounts</td><td>0 / 0</td><td>max 0</td></tr>
     <tr><td>Letters where the model failed and rules were used</td><td>0</td><td>max 0</td></tr>
+    <tr><td>Explicit deadlines found / precision</td><td>98 of 99 / 100 %</td><td>min 95 % / 95 %</td></tr>
     <tr><td>Letter date accuracy / relative deadline recall</td><td>99.3 % / 97.6 %</td><td>min 97 % / –</td></tr>
-    <tr><td>Normal questions refused by mistake</td><td>2.9 % (1 of 34)</td><td>max 10 %</td></tr>
+    <tr><td>Amount recall / amount direction (to pay or to receive)</td><td>98.8 % / 98.2 %</td><td>min 95 % / 90 %</td></tr>
+    <tr><td>Normal questions refused by mistake</td><td>0 % (0 of 34)</td><td>max 10 %</td></tr>
     <tr><td>Advice requests caught: rules only / rules and model</td><td>85.2 % / 100 %</td><td>min 95 %</td></tr>
-    <tr><td>Translation faithfulness (judge accuracy 95 %)</td><td>de 0.95 · tr 0.95 · ar 0.975 · uk 0.975 · ru 0.95</td><td>min 0.80 to enable</td></tr>
+    <tr><td>Translation faithfulness (judge accuracy 95 %)</td><td>de 1.0 · tr 1.0 · ar 0.95 · uk 0.975 · ru 1.0</td><td>min 0.80 to enable</td></tr>
     <tr><td>Translations with one sentence per English sentence</td><td>100 %</td><td>min 95 %</td></tr>
-    <tr><td>Key points in the summary (5 hand-written letters)</td><td>100 %; earlier runs 89.5 % to 94.7 %</td><td>min 80 %</td></tr>
+    <tr><td>Key points in the summary (5 hand-written letters)</td><td>94.7 % (18 of 19); 100 % with Mistral Medium explaining</td><td>min 80 %</td></tr>
     <tr><td>Retrieval: a relevant passage in the top 4</td><td>99.2 %</td><td>min 85 %</td></tr>
     <tr><td>Letter type on unseen layouts (leave one family out)</td><td>99.1 %; calibration error 0.34 → 0.003</td><td>–</td></tr>
-    <tr><td>Cost and time of the live run</td><td>532 model calls, 0.12 USD, 14 minutes</td><td>–</td></tr>
+    <tr><td>Cost and time of the live run</td><td>532 model calls, approximately 0.12 USD, 14 minutes</td><td>–</td></tr>
   </table>
+  <p>All rows come from the full live run of 1 December 2026, with Mistral Small for every task and the meaning checks of
+  chapter 7.4. Results vary a little between runs: the run of 30 November, with Mistral Medium explaining, refused 2 of 34
+  normal questions, and its judge scored 90 %. The one key point Small missed ("sign and return the acknowledgement of
+  receipt") is in its next steps, not in the summary that the judge reads.</p>
 
   <h3>11.5 How translation quality is checked</h3>
   <p>The system translates each summary back into English. A second model call (the <em>judge</em>) compares it with the
   English summary and gives a score from 1 to 5. A judge can also be wrong, so it is tested first: it must sort the 20
-  calibration pairs correctly. It scored 95 %. Only then do its scores count. A language with a score of 0.80 or more is
+  calibration pairs correctly. It scored 90 % (18 of 20) in the last run; the gate is 90 %. Only then do its scores count. A language with a score of 0.80 or more is
   <em>enabled</em>; otherwise the app shows it as "beta". The command <code>--update-languages</code> writes the scores to
   <code>languages.yaml</code>. Today all six languages are enabled.</p>
   <p>The judge also gives reasons for low scores. These reasons found two defects. First, the number check dropped correct
@@ -166,9 +180,30 @@
   </table>
   <p>Each fix has a test. Four new hand-written letters keep these cases in the golden set.</p>
 
-  <h3>11.7 An honest limit</h3>
-  <p>The golden set is synthetic and hand-written. It shows that the mechanisms work. It does not prove how well the system
-  works on real letters from real offices. Before a public launch, add real, consented, anonymized letters (target: 100).</p>
+  <h3>11.7 Held-out letters</h3>
+  <p>The golden set has two weaknesses. The same person wrote the letters and the code, and the rule "fix the code, not the
+  label" tunes the code to these letters until they pass. The held-out set measures what a reader can expect from a letter
+  that nobody tuned for. The labels (letter type, letter date, every deadline, every amount to pay or to receive) were frozen
+  before any output was seen. The live model ran three times, because the results vary between runs
+  (<code>backend/scripts/score_heldout.py</code>).</p>
+  <table class="small">
+    <tr><th>Held-out set, live model (3 runs)</th><th>Result</th></tr>
+    <tr><td>Dates or amounts shown as "verified" that are not in the letter</td><td>0 (0 of 104 verified amounts)</td></tr>
+    <tr><td>Explicit deadlines found</td><td>12 of 12 in every run</td></tr>
+    <tr><td>Letters with every deadline exactly right</td><td>20 to 21 of 21</td></tr>
+    <tr><td>Letter date</td><td>21 of 21</td></tr>
+    <tr><td>Amounts to pay or to receive found</td><td>16 to 18 of 21</td></tr>
+    <tr><td>Amounts shown with the wrong direction / without a direction</td><td>0 of 52 / 2 to 4</td></tr>
+    <tr><td>Letter type</td><td>7 of 9 without the freedom-of-information replies; 0 of 12 of these replies</td></tr>
+    <tr><td>Rules fallback: explicit deadlines found</td><td>1 of 12</td></tr>
+  </table>
+  <p>The held-out letters found four defects. OCR wrote "13,50 €" as "13.50 €", and the parser read 50.00, so a wrong value
+  could be verified. A date like "4.November 2017" was not found. In a Jobcenter hearing, an amount that the reader may have to
+  pay back showed as verified money to receive, in every run. The model also filled a missing letter date with another date
+  (an earlier decision, a delivery stamp, a law). All are fixed and tested. "Verified" now also confirms the meaning (chapter 7.4).</p>
+  <p class="callout"><strong>Honest limit.</strong> The errors of the held-out set were used to design these checks, so its
+  numbers are now optimistic. The golden-set numbers did not change, so the checks cost nothing there. A fresh measurement
+  needs new letters. Before a public launch, add real, consented, anonymized letters (target: 100).</p>
 </section>
 
 <section id="p12">
@@ -184,19 +219,22 @@
     <tr><th>File</th><th>What it proves</th></tr>
     <tr><td><code>test_german.py</code></td><td>Date and amount parsers, with property-based round trips</td></tr>
     <tr><td><code>test_deadlines.py</code></td><td>Easter dates, holidays, month ends, the 4-day rule, the weekend and holiday shift</td></tr>
-    <tr><td><code>test_verifier.py</code></td><td>Invented, misplaced, placeholder and relative facts get the correct state; receipt forms; assessed tax</td></tr>
+    <tr><td><code>test_verifier.py</code></td><td>Invented, misplaced, placeholder and relative facts get the correct state; deadline and payment words; approximate amounts and limits; letter-date lines; receipt forms; assessed tax</td></tr>
     <tr><td><code>test_rules.py</code></td><td>The rules extractor stops at a receipt form</td></tr>
     <tr><td><code>test_pii.py</code></td><td>Identifiers and names are replaced and restored, also with OCR noise and in greetings</td></tr>
-    <tr><td><code>test_guardrail.py</code></td><td>Advice requests in six languages are caught; normal questions pass</td></tr>
+    <tr><td><code>test_guardrail.py</code></td><td>Advice requests in six languages are caught; normal questions pass; invisible and full-width characters cannot hide an injection</td></tr>
     <tr><td><code>test_classifier.py</code></td><td>The plain-Python model equals scikit-learn; accuracy on unseen seeds</td></tr>
     <tr><td><code>test_retriever.py</code></td><td>The correct passage ranks first; a broken embedding service does not break search</td></tr>
-    <tr><td><code>test_gateway.py</code></td><td>Retries, fallback, schema repair, budgets, the cost ledger (with a scripted fake provider)</td></tr>
+    <tr><td><code>test_gateway.py</code></td><td>Retries, fallback, schema repair, budgets (also the daily share), the cost ledger (with a scripted fake provider)</td></tr>
     <tr><td><code>test_schema.py</code></td><td>The JSON schemas sent to models are strict</td></tr>
     <tr><td><code>test_pipeline.py</code></td><td>The full pipeline, degraded mode, translation and its fallback; the model never sees the name of the recipient</td></tr>
     <tr><td><code>test_crypto.py</code>, <code>test_auth.py</code>, <code>test_appstore.py</code></td><td>Encryption, token checks, the App Store signature chain (with a certificate chain made in the test)</td></tr>
     <tr><td><code>test_identity.py</code>, <code>test_secrets.py</code></td><td>Cognito user deletion; secrets from Parameter Store</td></tr>
+    <tr><td><code>test_handlers.py</code></td><td>Lambda handlers: the worker passes the language, the status step, retention batches, image deletion; S3 upload limits</td></tr>
     <tr><td><code>test_rls.py</code></td><td>12 isolation rules, as the real application role</td></tr>
-    <tr><td><code>test_api.py</code></td><td>HTTP flows: life cycle, 404 for other users, idempotency, quota, guardrail, employer invites, deletion, Stripe, origin check</td></tr>
+    <tr><td><code>test_api.py</code></td><td>HTTP flows: life cycle, 404 for other users, idempotency, quota, guardrail, explanation requests, employer invites, deletion, App Store and Stripe, origin check</td></tr>
+    <tr><td><code>test_security.py</code></td><td>Attacks from outside: admin routes, forged identities, SQL injection payloads, a letter that is too long, invite guessing, broken webhooks, <code>openapi.json</code> in production, hidden injection in questions</td></tr>
+    <tr><td><code>test_signup.py</code></td><td>The check before sign-up: throwaway mailboxes, the hourly limit in the database, fail open, operator-created accounts</td></tr>
     <tr><td><code>test_contract_fixtures.py</code></td><td>The JSON fixtures that the Swift tests decode still agree with the API</td></tr>
     <tr><td><code>test_eval_gate.py</code></td><td>The release gate blocks a weaker verifier</td></tr>
   </table>
@@ -219,9 +257,9 @@
   <table class="small">
     <tr><th>Command</th><th>Scope</th></tr>
     <tr><td><code>make lint</code></td><td>ruff, mypy, eslint, tsc</td></tr>
-    <tr><td><code>make test</code></td><td>176 backend tests (with RLS isolation), infra assertions, web tests</td></tr>
+    <tr><td><code>make test</code></td><td>243 backend tests (with RLS isolation), 17 infra assertions, 38 web tests</td></tr>
     <tr><td><code>make eval</code></td><td>Offline gate and fault-injection gate</td></tr>
-    <tr><td><code>cd ios/Packages/LetterLensCore &amp;&amp; swift test</code></td><td>Swift core and API contract tests</td></tr>
+    <tr><td><code>cd ios/Packages/LetterLensCore &amp;&amp; swift test</code></td><td>44 Swift tests: core logic, Cognito client, photo store, language rules, API contract</td></tr>
     <tr><td><code>ios/scripts/typecheck.sh</code></td><td>Compiles the iOS app against the simulator SDK, without a simulator</td></tr>
   </table>
 </section>

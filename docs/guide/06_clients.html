@@ -1,8 +1,8 @@
 <section id="p13">
-  <h2><span class="num">13</span> Design: paper, ink and the new icon</h2>
+  <h2><span class="num">13</span> Design: paper, ink and the app icon</h2>
   <div class="summary">LetterLens looks like a letter on a desk: warm paper, dark-blue ink, and a yellow highlighter
   that marks the source of each fact. The iOS app and the web app use the same colours, the same serif headings and the same
-  drawings. The new app icon shows the product in one picture: a letter comes out of its envelope, and a lens reads the marked line.</div>
+  drawings. The app icon shows the product in one picture: a letter comes out of its envelope, and a lens reads the marked line.</div>
 
   <h3>13.1 The idea</h3>
   <p>The design has one metaphor. The <strong>paper</strong> is the letter. The <strong>ink</strong> is the plain-language
@@ -79,7 +79,7 @@
     <tr><th>Drawing</th><th>Where</th><th>What it does</th></tr>
     <tr><td><code>EnvelopeArt</code></td><td>Empty states</td><td>The letter rises out of the envelope; the lens drifts in; a mark sweeps over one line</td></tr>
     <tr><td><code>ReadingArt</code></td><td>While a letter is read</td><td>A lens reads a page line by line</td></tr>
-    <tr><td><code>LetterDemo</code></td><td>Sign-in screen</td><td>A made-up letter with one marked line and its explanation: the product in one picture</td></tr>
+    <tr><td><code>LetterDemo</code></td><td>Sign-in screen (iOS)</td><td>A made-up letter with one marked line and its explanation: the product in one picture</td></tr>
     <tr><td><code>LaunchView</code></td><td>App start</td><td>The logo with a lens that "breathes" slowly, on a paper-coloured launch screen</td></tr>
   </table>
   <p>Motion uses springs (<code>Motion.spring</code>, <code>.snappy</code>, <code>.bouncy</code>). <code>Rise</code> fades and lifts
@@ -99,7 +99,7 @@
   <table class="small">
     <tr><th>File</th><th>Task</th></tr>
     <tr><td><code>web/src/lib/api.ts</code>, <code>api-types.ts</code></td><td>Typed API client; the types come from <code>contracts/openapi.json</code> (<code>npm run gen:api</code>)</td></tr>
-    <tr><td><code>web/src/lib/cognito.ts</code></td><td>Calls to the Cognito user-pool API: sign-in, sign-up, codes, password reset, MFA, refresh, revoke</td></tr>
+    <tr><td><code>web/src/lib/cognito.ts</code></td><td>Calls to the Cognito user-pool API: sign-in, sign-up, codes, password reset, MFA, refresh, revoke; messages for the refusals of the check before sign-up</td></tr>
     <tr><td><code>web/src/lib/auth.ts</code></td><td>Session: tokens in sessionStorage, refresh before expiry, sign-out</td></tr>
     <tr><td><code>web/src/app/signin/page.tsx</code></td><td>The sign-in screens with the brand panel</td></tr>
     <tr><td><code>web/src/lib/ocr.ts</code></td><td>OCR in the browser (tesseract.js, German model); the text layer of digital PDFs (pdf.js)</td></tr>
@@ -125,10 +125,11 @@
   times (in the user pool and in <code>passwordProblems()</code>); a test keeps them equal.</p>
 
   <h3>14.3 Tests</h3>
-  <p>Vitest and Testing Library run 21 tests in four files. Examples: a summary sentence marks its source line, and Arabic
+  <p>Vitest and Testing Library run 37 tests in seven files. Examples: a summary sentence marks its source line, and Arabic
   text goes from right to left; citations get the number of their position in the source list; MFA asks for the authenticator
   code; the screen shows one message for a wrong password and an unknown account; the password rules agree with the user-pool
-  policy (10 characters and a digit).</p>
+  policy (10 characters and a digit); the API client sends the idempotency key and refreshes the session; the letter page
+  drops an answer for a language that the reader already left; a new letter keeps its idempotency key on a retry.</p>
 </section>
 
 <section id="p15">
@@ -142,10 +143,11 @@
   <h3>15.1 Screens</h3>
   <table class="small">
     <tr><th>File</th><th>Screen and what to look at</th></tr>
-    <tr><td><code>Views/LettersView.swift</code></td><td><code>SignInView</code>: the same brand panel as the web, with <code>LetterDemo</code> and a marked "plain words". <code>LettersView</code>: <code>NextDeadlineCard</code> (the soonest open deadline of all letters, in ink), <code>CountdownBadge</code> (a yellow circle that fills as the date comes closer), <code>UsageCard</code>, letter rows, a floating scan button. The list refreshes itself while letters are read.</td></tr>
+    <tr><td><code>Views/AuthView.swift</code></td><td><code>SignInView</code>: the same brand panel as the web, with <code>LetterDemo</code> and a marked "plain words". <code>AuthFormView</code>: sign in, create account, e-mail code, forgot password, new password and authenticator code, with <code>PasswordChecklist</code> and <code>CodeBoxes</code></td></tr>
+    <tr><td><code>Views/LettersView.swift</code></td><td><code>LettersView</code>: <code>NextDeadlineCard</code> (the soonest open deadline of all letters, in ink), <code>CountdownBadge</code> (a yellow circle that fills as the date comes closer), <code>UsageCard</code>, letter rows, a floating scan button. The list refreshes itself while letters are read.</td></tr>
     <tr><td><code>Views/NewLetterView.swift</code></td><td><code>SourceTile</code>s for camera, photos and files; language chips; a preview of the recognized text; <code>WorkingOverlay</code> while the app reads photos or sends the letter</td></tr>
-    <tr><td><code>Views/LetterDetailView.swift</code></td><td><code>ProcessingCard</code> with <code>ReadingArt</code>; <code>SummaryCard</code> (tap a sentence to see its source line marked in <code>OriginalSheet</code>); <code>DeadlineCard</code>, <code>AmountsCard</code>, <code>NextStepsCard</code> (citation number = position in the source list); <code>QuestionCard</code> with <code>TypingDots</code></td></tr>
-    <tr><td><code>Views/SettingsView.swift</code></td><td><code>ProfileHeader</code>, plan, language, data export, account deletion</td></tr>
+    <tr><td><code>Views/LetterDetailView.swift</code></td><td><code>ProcessingCard</code> with <code>ReadingArt</code>; <code>SummaryCard</code> (tap a sentence to see its source line marked in <code>OriginalSheet</code>, on the photo or in the text); <code>DeadlineCard</code>, <code>AmountsCard</code>, <code>NextStepsCard</code> (citation number = position in the source list); <code>QuestionCard</code> with <code>TypingDots</code>; <code>PhotoPages</code> (zoom, the marked lines on the photo)</td></tr>
+    <tr><td><code>Views/SettingsView.swift</code></td><td><code>ProfileHeader</code>, plan, language (applies at once when the reader picks it), data export, account deletion</td></tr>
     <tr><td><code>Views/Theme.swift</code>, <code>Components.swift</code>, <code>Illustrations.swift</code></td><td>Colours, card and paper modifiers, motion, components and drawings (chapter 13)</td></tr>
   </table>
 
@@ -153,8 +155,9 @@
   <table class="small">
     <tr><th>File</th><th>What to look at</th></tr>
     <tr><td><code>App/AppModel.swift</code></td><td>App phases (loading, signed out, signed in). <code>AppConfig</code> reads the API address from <code>Info.plist</code>; the values come from <code>Config/*.xcconfig</code>.</td></tr>
-    <tr><td><code>App/LetterLensApp.swift</code></td><td><code>RootView</code> selects the screen for the phase; <code>LaunchView</code>; serif navigation titles</td></tr>
-    <tr><td><code>Services/AuthService.swift</code></td><td>An <code>actor</code> that conforms to <code>AuthHeaderProvider</code>. <code>ASWebAuthenticationSession</code> with PKCE and an ephemeral browser session. Tokens in the Keychain (this device only). Refresh 60 s before expiry.</td></tr>
+    <tr><td><code>App/LetterLensApp.swift</code></td><td><code>RootView</code> selects the screen for the phase and sets the language of the screens; <code>LaunchView</code>; serif navigation titles</td></tr>
+    <tr><td><code>App/L10n.swift</code></td><td>The language of the app: the preferred language from Settings (before sign-in, the last one used, else the language of the iPhone). The texts are in <code>Resources/Localizable.xcstrings</code>. <code>localizedNavigationTitle</code> gives a navigation title as text in the current language, so the title changes with the language.</td></tr>
+    <tr><td><code>Services/AuthService.swift</code></td><td>An <code>actor</code> that conforms to <code>AuthHeaderProvider</code>. It signs in through <code>CognitoClient</code>, keeps the tokens in the Keychain (this device only), refreshes them before expiry (one refresh at a time), and revokes the refresh token on sign-out.</td></tr>
     <tr><td><code>Services/DeviceServices.swift</code></td><td><code>TextRecognizer</code> (<code>VNRecognizeTextRequest</code>, German, accurate level); <code>DocumentScanner</code>; <code>ReminderService</code> (write-only calendar access, a local notification 3 days before at 09:00); <code>StoreService</code> (StoreKit 2)</td></tr>
   </table>
 
@@ -163,28 +166,43 @@
     <li><code>Models.swift</code>: <code>Codable</code> structs for every response. The decoder converts snake_case. It also
       reads Python timestamps with 6 fractional digits (<code>APIClient.parseISODate</code>); <code>ISO8601DateFormatter</code> alone cannot.</li>
     <li><code>APIClient.swift</code>: one <code>async</code> method per endpoint; <code>APIError</code> with the error code of the server.</li>
-    <li><code>Logic.swift</code>: <code>PKCE</code> (tested with the example in RFC 7636); <code>DocumentBuilder</code> (Vision boxes
-      start at the bottom left, so the builder turns them over and sorts the rows); <code>Deadlines</code> (days until, urgency, reminder date).</li>
+    <li><code>Cognito.swift</code>: <code>CognitoClient</code> for the user-pool API, error texts for people, and <code>PasswordRules</code>.</li>
+    <li><code>PhotoStore.swift</code>: the photos of a letter. HEIC (JPEG where HEIC is not available), at most 2000 px on the long
+      side, approximately 200 to 400 KB per page. One folder per account and letter; never uploaded; not in iCloud backups.</li>
+    <li><code>LanguageFlow.swift</code>: which language a letter screen asks for, and what to do with each answer.</li>
+    <li><code>Logic.swift</code>: <code>DocumentBuilder</code> (Vision boxes start at the bottom left, so the builder turns them
+      over and sorts the rows); <code>Deadlines</code> (days until, urgency, reminder date).</li>
   </ul>
 
   <h3>15.4 Sign-in on iOS</h3>
-  <p>iOS keeps the Cognito hosted UI (ADR-9). The app opens it in <code>ASWebAuthenticationSession</code> with PKCE: the app
-  makes a random secret, sends only its hash, and later proves that it has the secret. Thus a different app cannot use the
-  returned code. The ephemeral session shares no cookies with Safari.</p>
+  <p>iOS draws its own sign-in screens, like the web app (ADR-9). <code>CognitoClient</code> sends the e-mail address and the
+  password to <code>cognito-idp.eu-central-1.amazonaws.com</code> over TLS (<code>InitiateAuth</code> with
+  <code>USER_PASSWORD_AUTH</code>). The password never goes to the LetterLens API. Before, the app opened the Cognito hosted
+  UI; on the Lite plan, this was a plain white web page inside the app. <code>PasswordRules</code> repeats the policy of the
+  user pool, and a test reads the stack code and keeps the two equal.</p>
+  <h3>15.5 Languages</h3>
+  <p>The app texts are in a String Catalog with English, German, Turkish, Arabic, Ukrainian and Russian. The screens use the
+  preferred language from Settings. A new choice applies at once: the app saves it and loads the profile again. A letter screen uses the language of its explanation, so the headings, the dates and the
+  relative days ("in 5 days", with the plural rules of the language) agree with the text. A letter opens in the language
+  that the reader chose when it was added. <code>LanguageFlow</code> waits for a new language until its run is done, and it
+  drops an answer for a language that the reader already left. The translations of the app texts still need a review by
+  native speakers.</p>
 
-  <h3>15.5 Purchases with StoreKit 2</h3>
+  <h3>15.6 Purchases with StoreKit 2</h3>
   <p>The app buys <code>app.letterlens.plus.monthly</code> with <code>.appAccountToken(userId)</code>. This connects the purchase
   to the LetterLens account. The app sends the signed transaction (<code>jwsRepresentation</code>) to the server. The server
   verifies the signature chain of Apple itself, and it refuses a transaction whose account token belongs to a different user.
   App Store Server Notifications V2 keep the plan current after renewals and refunds.
   <code>Resources/LetterLens.storekit</code> lets you test purchases in Xcode without App Store Connect.</p>
 
-  <h3>15.6 Build, configuration and tests</h3>
+  <h3>15.7 Build, configuration and tests</h3>
   <ul>
     <li>XcodeGen makes the Xcode project from <code>ios/project.yml</code>. Run <code>xcodegen generate</code> after you add a file.</li>
-    <li><code>Config/Debug.xcconfig</code> points to the local API. <code>Config/Release.xcconfig</code> now contains the production
-      values: the CloudFront address, the Cognito domain and the client id.</li>
-    <li><code>swift test</code> runs 11 tests (Swift Testing) on macOS, with the contract tests.</li>
+    <li><code>Config/Debug.xcconfig</code> points to the local API. <code>Config/Release.xcconfig</code> contains the production
+      values: the CloudFront address, the Cognito domain and the client id. The scheme "LetterLens Live" runs the app against
+      production; the signing team goes in the git-ignored <code>Config/Signing.local.xcconfig</code>.</li>
+    <li><code>swift test</code> runs 43 tests (Swift Testing) on macOS: the contract tests, the Cognito client with a stubbed
+      network, the photo store, the language rules and the API client.</li>
     <li><code>ios/scripts/typecheck.sh</code> compiles the whole app against the iOS simulator SDK with <code>swiftc</code>, for Macs
       and CI runners without a simulator runtime.</li>
     <li>The iOS workflow runs on a macOS runner only when <code>ios/**</code> or <code>contracts/**</code> changes, because macOS
